@@ -323,11 +323,16 @@ body{background:#F5F4EF;color:var(--text);font:16px/1.45 'Segoe UI',Arial,sans-s
 
 .hub-header .header-tools .admin-avatar{display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
 .hub-header .header-tools .admin-avatar svg{display:block;flex:none;width:22px;height:22px;margin:0;transform:none}
-</style></head><body class="roster-visible">
+</style><style>
+#noticeBell{position:relative;flex-shrink:0}#noticeBell.has-unread:after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;background:#bd521f;border-radius:50%;border:1px solid white}
+#hubNotices{box-sizing:border-box;width:min(390px,92vw);max-height:80dvh;padding:20px;border:1px solid #d4dce1;border-radius:18px;color:#193449;background:#fffdf9;box-shadow:0 12px 45px #17364a30;font:15px/1.45 system-ui}
+#hubNotices::backdrop{background:#162a3948}.noticeHeading{display:flex;align-items:center;justify-content:space-between}.noticeHeading h2{font:600 21px system-ui;color:inherit}#hubNotices button{background:#eef2f4;border:0;border-radius:10px;color:#21445b;padding:9px 12px;cursor:pointer}.noticeHeading button{font-size:20px}
+#hubNotices ul{list-style:none;padding:0;max-height:48dvh;overflow:auto}#hubNotices li{padding:10px 0;border-bottom:1px solid #e0e5e8}#hubNotices small{color:#506573}#hubNotices [role=status]:empty{display:none}
+</style></head><body class="roster-visible"><dialog id="hubNotices" aria-labelledby="noticeTitle"><div class="noticeHeading"><h2 id="noticeTitle">Notifications</h2><button type="button" data-close aria-label="Close notifications">×</button></div><ul aria-label="Recent notifications">Loading…</ul><button type="button" data-push>Enable phone notifications</button><p role="status"></p></dialog>
 
 
 
-<div class="edge-brush" aria-hidden="true"></div><header class="hub-header"><div class="brand-art"><svg class="brand-logo" viewBox="73 4 118 96" role="img" aria-label="Restaurant logo" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="logoFade"><stop offset="94%" stop-color="white"/><stop offset="100%" stop-color="black"/></radialGradient><mask id="logoMask"><rect x="73" y="4" width="118" height="96" fill="url(#logoFade)"/></mask></defs><image href="restaurant-logo.143b3cd95e08.webp" x="73" y="4" width="118" height="96" mask="url(#logoMask)"/></svg><span class="brand-rule" aria-hidden="true"></span><div class="brand-wordmark"><h1>Staff Hub</h1></div><button type="button" id="installHub" aria-label="Add Staff Hub to Home Screen" title="Add to Home Screen">＋<span> Home Screen</span></button></div><nav class="hub-nav" aria-label="Main navigation"><a href="#roster" id="rosterNav" aria-current="page">Roster</a><a href="#home" id="homeNav">Tools</a><a href="#staff-manual" id="manualNav">Staff Manual</a></nav><div class="header-tools"><time id="todayDate"></time><button id="adminAvatarBtn" class="admin-avatar" aria-label="Administrator login" title="Administrator">
+<div class="edge-brush" aria-hidden="true"></div><header class="hub-header"><div class="brand-art"><svg class="brand-logo" viewBox="73 4 118 96" role="img" aria-label="Restaurant logo" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="logoFade"><stop offset="94%" stop-color="white"/><stop offset="100%" stop-color="black"/></radialGradient><mask id="logoMask"><rect x="73" y="4" width="118" height="96" fill="url(#logoFade)"/></mask></defs><image href="restaurant-logo.143b3cd95e08.webp" x="73" y="4" width="118" height="96" mask="url(#logoMask)"/></svg><span class="brand-rule" aria-hidden="true"></span><div class="brand-wordmark"><h1>Staff Hub</h1></div><button type="button" id="installHub" aria-label="Add Staff Hub to Home Screen" title="Add to Home Screen">＋<span> Home Screen</span></button></div><nav class="hub-nav" aria-label="Main navigation"><a href="#roster" id="rosterNav" aria-current="page">Roster</a><a href="#home" id="homeNav">Tools</a><a href="#staff-manual" id="manualNav">Staff Manual</a></nav><div class="header-tools"><time id="todayDate"></time><button type="button" id="noticeBell" aria-label="Notifications" aria-haspopup="dialog" class="admin-avatar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9Z"/><path d="M10 21h4"/></svg></button><button id="adminAvatarBtn" class="admin-avatar" aria-label="Administrator login" title="Administrator">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="8" r="4"></circle>
     <path d="M4.5 20c.7-4.2 3.2-6.5 7.5-6.5s6.8 2.3 7.5 6.5"></path>
@@ -890,7 +895,7 @@ if(new URLSearchParams(location.search).has('checkSize')){
  function measure(){const row=frame.contentDocument?.querySelector('tr[data-staff-row]');output.textContent='Roster · '+(row?row.querySelector('[data-highlight-row]').textContent.trim()+' · '+Math.round(row.getBoundingClientRect().height)+' CSS px':'Loading…');}
  frame.addEventListener('load',measure);window.addEventListener('resize',measure);setInterval(measure,1000);measure();
 }
-</script></body></html>
+</script><script src="hub-notifications-v1.js"></script></body></html>
 
 
 
