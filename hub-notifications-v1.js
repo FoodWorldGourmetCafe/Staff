@@ -24,7 +24,8 @@
    for(const item of data){
      const row=document.createElement('li'),title=document.createElement('strong'),details=document.createElement('div'),time=document.createElement('small');
      title.textContent={published:'Roster published',pending:'Pending approval',changed:'Roster updated'}[item.kind];
-     details.textContent='Week of '+item.week_start+' · '+item.message;
+     details.style.whiteSpace='pre-line';
+     details.textContent=item.kind==='published'?'Week of '+item.week_start+' · '+item.message:item.message;
      time.textContent=new Date(item.created_at).toLocaleString('en-AU',{dateStyle:'medium',timeStyle:'short'});
      row.append(title,details,time);list.append(row);
    }

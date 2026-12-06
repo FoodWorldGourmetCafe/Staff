@@ -18,7 +18,7 @@ self.addEventListener("push",event=>event.waitUntil((async()=>{
   const deviceIsAdmin=(await (await settings.match(stateKey))?.text())==="admin";
   if(admin!==deviceIsAdmin) return;
   await self.registration.showNotification(notice.kind==="published"?"Roster published":notice.kind==="pending"?"Pending approval":"Roster updated",{
-    body:"Week of "+notice.week+" · "+notice.message,tag:"staff-hub-"+notice.id,
+    body:admin?notice.message:"Week of "+notice.week+" · "+notice.message,tag:"staff-hub-"+notice.id,
     icon:new URL("fw-staff-hub-touch-v2.png",self.registration.scope).href,data:{admin}
   });
 })()));
