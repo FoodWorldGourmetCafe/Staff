@@ -269,6 +269,23 @@ body{background:#F5F4EF;color:var(--text);font:16px/1.45 'Segoe UI',Arial,sans-s
 #installHelp p{font:15px/1.8 'Segoe UI',sans-serif;white-space:pre-line}
 #installHelp button{min-height:44px;border:0;border-radius:8px;background:#173b53;color:#fff;padding:10px 20px;cursor:pointer}
 </style><style id="hub-header-styles">
+.ios-status-bar-surface {display:none}
+/* Give WebKit a solid top-edge color without painting over the header. */
+@media (display-mode: standalone) {
+ @supports (-webkit-touch-callout: none) and (background-clip: text) {
+  .ios-status-bar-surface {
+   display:block;
+   position:fixed;
+   inset:0 0 auto;
+   height:11px;
+   z-index:26;
+   pointer-events:none;
+   background-color:var(--bg);
+   -webkit-background-clip:text;
+   background-clip:text;
+  }
+ }
+}
 .brand-wordmark h1 {
  margin:0;
  color:#163C50;
@@ -350,7 +367,7 @@ body{background:#F5F4EF;color:var(--text);font:16px/1.45 'Segoe UI',Arial,sans-s
 #hubNotices{box-sizing:border-box;width:min(390px,92vw);max-height:80dvh;padding:20px;border:1px solid #d4dce1;border-radius:18px;color:#193449;background:#fffdf9;box-shadow:0 12px 45px #17364a30;font:15px/1.45 system-ui}
 #hubNotices::backdrop{background:#162a3948}.noticeHeading{display:flex;align-items:center;justify-content:space-between}.noticeHeading h2{font:600 21px system-ui;color:inherit}#hubNotices button{background:#eef2f4;border:0;border-radius:10px;color:#21445b;padding:9px 12px;cursor:pointer}.noticeHeading button{font-size:20px}
 #hubNotices ul{list-style:none;padding:0;max-height:48dvh;overflow:auto}#hubNotices li{padding:10px 0;border-bottom:1px solid #e0e5e8}#hubNotices small{color:#506573}#hubNotices [role=status]:empty{display:none}
-</style></head><body class="roster-visible"><dialog id="hubNotices" aria-labelledby="noticeTitle"><div class="noticeHeading"><h2 id="noticeTitle">Notifications</h2><button type="button" data-close aria-label="Close notifications">×</button></div><ul aria-label="Recent notifications">Loading…</ul><button type="button" data-push>Enable phone notifications</button><p role="status"></p></dialog>
+</style></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="hubNotices" aria-labelledby="noticeTitle"><div class="noticeHeading"><h2 id="noticeTitle">Notifications</h2><button type="button" data-close aria-label="Close notifications">×</button></div><ul aria-label="Recent notifications">Loading…</ul><button type="button" data-push>Enable phone notifications</button><p role="status"></p></dialog>
 
 
 
