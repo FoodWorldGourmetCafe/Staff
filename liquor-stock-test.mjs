@@ -40,7 +40,7 @@ try {
   insert into public.admin_users values ('${manager}');
   insert into public.staff_hub_weeks values ('2026-12-07', 1, '{}');
  `);
- for (const file of fs.readdirSync(migrationFolder).filter(name => name.endsWith('.sql')).sort()) {
+ for (const file of fs.readdirSync(migrationFolder).filter(name => /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_liquor_.*\.sql$/.test(name)).sort()) {
    const sql = fs.readFileSync(`${migrationFolder}/${file}`, 'utf8')
      .replace(/^create extension if not exists (?:pg_net|pg_cron);\r?\n/gm, '');
    await db.exec(sql);

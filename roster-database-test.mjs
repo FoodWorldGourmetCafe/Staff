@@ -18,5 +18,17 @@ create function public.staff_hub_save_week(p_week date,p_revision bigint,p_state
 for(const file of ['roster-rename-staff.sql','roster-rename-staff.sql','roster-rename-staff-test.sql','roster-publish-lock.sql','roster-actual-adjustments.sql','roster-draft-request-lock.sql','roster-service-requests.sql','roster-service-requests.sql','roster-service-requests-test.sql','roster-leave-requests.sql','roster-leave-requests.sql','roster-leave-requests-test.sql','roster-unavailable-swap.sql','roster-unavailable-swap.sql','roster-unavailable-swap-test.sql','roster-disable-leave.sql','roster-disable-leave.sql','roster-disable-leave-test.sql','roster-staff-membership.sql','roster-staff-membership.sql','roster-staff-membership-test.sql','roster-staff-membership-integration-test.sql','roster-access-hardening.sql','roster-access-hardening.sql']){
  try{await db.exec(fs.readFileSync(file,'utf8'));console.log(file+': passed');}catch(e){console.log(file+': FAILED: '+e.message);console.log(e.where||'');process.exitCode=1;break;}
 }
+if (!process.exitCode) {
+ const folder = 'supabase/migrations';
+ const permissions = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_manager_roster_writes.sql'));
+ try {
+  await db.exec(fs.readFileSync(`${folder}/${permissions}`, 'utf8'));
+  await db.exec(fs.readFileSync('roster-manager-writes-test.sql', 'utf8'));
+  console.log('Manager-only roster writes and staff draft availability: passed');
+ } catch (error) {
+  console.error('Roster permissions: ' + error.message, error.where || '');
+  process.exitCode = 1;
+ }
+}
 await db.close();
 
