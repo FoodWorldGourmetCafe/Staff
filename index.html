@@ -1,6 +1,6 @@
 
 <!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="staff-hub-release" content="2026-12-08-header-v1"><link rel="preload" as="image" type="image/webp" href="restaurant-logo.143b3cd95e08.webp"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="staff-hub-release" content="2026-12-08-liquor-v1"><link rel="preload" as="image" type="image/webp" href="restaurant-logo.143b3cd95e08.webp"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roster · Staff Hub</title>
 <link rel="icon" type="image/svg+xml" href="fw-icon-v2.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="fw-icon-v2-32.png">
@@ -367,11 +367,50 @@ body{background:#F5F4EF;color:var(--text);font:16px/1.45 'Segoe UI',Arial,sans-s
 #hubNotices{box-sizing:border-box;width:min(390px,92vw);max-height:80dvh;padding:20px;border:1px solid #d4dce1;border-radius:18px;color:#193449;background:#fffdf9;box-shadow:0 12px 45px #17364a30;font:15px/1.45 system-ui}
 #hubNotices::backdrop{background:#162a3948}.noticeHeading{display:flex;align-items:center;justify-content:space-between}.noticeHeading h2{font:600 21px system-ui;color:inherit}#hubNotices button{background:#eef2f4;border:0;border-radius:10px;color:#21445b;padding:9px 12px;cursor:pointer}.noticeHeading button{font-size:20px}
 #hubNotices ul{list-style:none;padding:0;max-height:48dvh;overflow:auto}#hubNotices li{padding:10px 0;border-bottom:1px solid #e0e5e8}#hubNotices small{color:#506573}#hubNotices [role=status]:empty{display:none}
-</style></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="hubNotices" aria-labelledby="noticeTitle"><div class="noticeHeading"><h2 id="noticeTitle">Notifications</h2><button type="button" data-close aria-label="Close notifications">×</button></div><ul aria-label="Recent notifications">Loading…</ul><button type="button" data-push>Enable phone notifications</button><p role="status"></p></dialog>
+</style><link rel="stylesheet" href="hub-liquor-v1.css"></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="liquorStock" aria-labelledby="liquorTitle">
+ <div class="liquor-card">
+  <div class="liquor-heading">
+   <div><h2 id="liquorTitle">Liquor Stock</h2><p data-subtitle>Select items that are out of stock</p></div>
+   <div class="liquor-heading-actions">
+    <button type="button" data-restock-all hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM3 4h18v3H3zM9 13l2 2 4-4"/></svg>Restock All</button>
+    <button type="button" data-close aria-label="Close liquor stock">×</button>
+   </div>
+  </div>
+  <form data-code-form>
+   <label for="liquorCode">Employee access code</label>
+   <input id="liquorCode" data-code-input type="password" maxlength="36" required autocomplete="off" autocapitalize="none" spellcheck="false">
+   <button type="submit">Unlock Liquor Stock</button>
+  </form>
+  <div class="liquor-tabs" role="group" aria-label="Liquor categories" data-tabs hidden>
+   <button type="button" data-category="Beer" aria-pressed="true">Beer<span class="liquor-category-dot" aria-label="out of stock" hidden></span></button>
+   <button type="button" data-category="Red" aria-pressed="false">Red<span class="liquor-category-dot" aria-label="out of stock" hidden></span></button>
+   <button type="button" data-category="White" aria-pressed="false">White<span class="liquor-category-dot" aria-label="out of stock" hidden></span></button>
+  </div>
+  <ul class="liquor-items" aria-label="Liquor items" data-items hidden></ul>
+  <div class="liquor-pagination" data-pagination hidden>
+   <button type="button" data-prev aria-label="Previous page">‹</button>
+   <span data-page-label aria-live="polite"></span>
+   <button type="button" data-next aria-label="Next page">›</button>
+  </div>
+  <div class="liquor-footer" data-footer hidden>
+   <span data-selected aria-live="polite"></span><button type="button" data-notify disabled>Notify Manager</button>
+  </div>
+  <button type="button" data-mark-seen hidden>Mark as read</button>
+  <button type="button" data-rotate hidden>Generate employee access code</button>
+  <div data-code-result hidden>
+   <label for="liquorCodeOutput">New employee access code</label>
+   <input id="liquorCodeOutput" data-code-output readonly>
+   <button type="button" data-copy-code>Copy access code</button>
+  </div>
+  <button type="button" data-staff-lock hidden>Lock Liquor Stock</button>
+  <p data-stock-status role="status"></p>
+ </div>
+</dialog>
+<dialog id="hubNotices" aria-labelledby="noticeTitle"><div class="noticeHeading"><h2 id="noticeTitle">Notifications</h2><button type="button" data-close aria-label="Close notifications">×</button></div><ul aria-label="Recent notifications">Loading…</ul><button type="button" data-push>Enable phone notifications</button><p role="status"></p></dialog>
 
 
 
-<header class="hub-header"><div class="brand-art"><svg class="brand-logo" viewBox="73 4 118 96" role="img" aria-label="Restaurant logo" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="logoFade"><stop offset="94%" stop-color="white"/><stop offset="100%" stop-color="black"/></radialGradient><mask id="logoMask"><rect x="73" y="4" width="118" height="96" fill="url(#logoFade)"/></mask></defs><image href="restaurant-logo.143b3cd95e08.webp" x="73" y="4" width="118" height="96" mask="url(#logoMask)"/></svg><span class="brand-rule" aria-hidden="true"></span><div class="brand-wordmark"><h1>Staff Hub</h1></div><button type="button" id="installHub" aria-label="Add Staff Hub to Home Screen" title="Add to Home Screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Home Screen</span></button></div><nav class="hub-nav" aria-label="Main navigation"><a href="#roster" id="rosterNav" aria-current="page">Roster</a><a href="#home" id="homeNav">Tools</a><a href="#staff-manual" id="manualNav">Staff Manual</a></nav><div class="header-tools"><button type="button" id="noticeBell" aria-label="Notifications" aria-haspopup="dialog" class="admin-avatar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9Z"/><path d="M10 21h4"/></svg></button><button type="button" id="adminAvatarBtn" class="admin-avatar" aria-label="Administrator login" title="Administrator">
+<header class="hub-header"><div class="brand-art"><svg class="brand-logo" viewBox="73 4 118 96" role="img" aria-label="Restaurant logo" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="logoFade"><stop offset="94%" stop-color="white"/><stop offset="100%" stop-color="black"/></radialGradient><mask id="logoMask"><rect x="73" y="4" width="118" height="96" fill="url(#logoFade)"/></mask></defs><image href="restaurant-logo.143b3cd95e08.webp" x="73" y="4" width="118" height="96" mask="url(#logoMask)"/></svg><span class="brand-rule" aria-hidden="true"></span><div class="brand-wordmark"><h1>Staff Hub</h1></div><button type="button" id="installHub" aria-label="Add Staff Hub to Home Screen" title="Add to Home Screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Home Screen</span></button></div><nav class="hub-nav" aria-label="Main navigation"><a href="#roster" id="rosterNav" aria-current="page">Roster</a><a href="#home" id="homeNav">Tools</a><a href="#staff-manual" id="manualNav">Staff Manual</a></nav><div class="header-tools"><button type="button" id="liquorButton" class="admin-avatar" aria-label="Liquor Stock" aria-controls="liquorStock" aria-haspopup="dialog" aria-expanded="false" title="Liquor Stock"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 3h6M11 3v6l-4 5v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9l-4-5V3M7 17h12"/><circle class="liquor-dot" cx="23" cy="4" r="3"/></svg></button><button type="button" id="noticeBell" aria-label="Notifications" aria-haspopup="dialog" class="admin-avatar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9Z"/><path d="M10 21h4"/></svg></button><button type="button" id="adminAvatarBtn" class="admin-avatar" aria-label="Administrator login" title="Administrator">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="8" r="4"></circle>
     <path d="M4.5 20c.7-4.2 3.2-6.5 7.5-6.5s6.8 2.3 7.5 6.5"></path>
@@ -932,7 +971,7 @@ if(new URLSearchParams(location.search).has('checkSize')){
  function measure(){const row=frame.contentDocument?.querySelector('tr[data-staff-row]');output.textContent='Roster · '+(row?row.querySelector('[data-highlight-row]').textContent.trim()+' · '+Math.round(row.getBoundingClientRect().height)+' CSS px':'Loading…');}
  frame.addEventListener('load',measure);window.addEventListener('resize',measure);setInterval(measure,1000);measure();
 }
-</script><script src="hub-notifications-v1.js"></script></body></html>
+</script><script src="hub-notifications-v1.js?v=liquor1"></script><script src="hub-liquor-v1.js"></script></body></html>
 
 
 
