@@ -1,0 +1,61 @@
+#liquorButton.has-shortages .liquor-dot { fill:#c45b53; stroke:none }
+.liquor-dot { fill:none; stroke:none }
+
+#liquorStock {
+ position:fixed; inset:var(--liquor-top,60px) auto auto var(--liquor-left,8px);
+ width:min(370px,calc(100vw - 16px)); max-width:none;
+ max-height:calc(100dvh - var(--liquor-top,60px) - 8px);
+ margin:0; padding:0; border:0; background:transparent;
+ color:#193449; font:14px/1.35 system-ui,sans-serif; overflow:visible;
+}
+#liquorStock::backdrop { background:transparent }
+#liquorStock::before {
+ content:''; position:absolute; left:var(--liquor-arrow,50%); top:-5px;
+ width:12px; height:12px; transform:translateX(-50%) rotate(45deg);
+ border-top:1px solid #dce3e7; border-left:1px solid #dce3e7; background:#fffdf9;
+}
+.liquor-card {
+ box-sizing:border-box; max-height:inherit; overflow:auto; overscroll-behavior:contain;
+ background:#fffdf9; border:1px solid #dce3e7; border-radius:18px;
+ box-shadow:0 12px 38px #17364a2b; padding:14px 16px;
+}
+.liquor-heading, .liquor-pagination, .liquor-item, .liquor-footer {
+ display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.liquor-heading h2 { margin:0; color:inherit; font:650 20px/1.2 system-ui,sans-serif }
+.liquor-heading p { margin:4px 0 0; color:#506573; font-size:12px }
+#liquorStock button {
+ min-height:36px; border:0; border-radius:9px; background:#edf1f3;
+ color:inherit; font:600 13px/1.2 system-ui,sans-serif; padding:5px 9px; cursor:pointer;
+}
+#liquorStock button:disabled { opacity:.55; cursor:default }
+#liquorStock button:focus-visible, #liquorStock input:focus-visible { outline:2px solid #366080; outline-offset:2px }
+#liquorStock [data-restock-all] { display:inline-flex; align-items:center; gap:4px; color:#267252; background:none; padding-inline:4px }
+#liquorStock [data-restock-all][hidden], #liquorStock [hidden] { display:none }
+#liquorStock [data-restock-all] svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round }
+#liquorStock [data-close] { flex:none; width:36px; padding:0; font-size:20px; background:none }
+.liquor-heading-actions { display:flex; flex:none; align-items:center; gap:2px }
+.liquor-tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-top:12px }
+#liquorStock .liquor-tabs button[aria-pressed=true], #liquorStock [data-notify] { color:white; background:#183b53 }
+.liquor-category-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-left:5px; background:#c45b53; vertical-align:middle }
+.liquor-items { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-auto-rows:minmax(44px,auto); min-height:220px; align-content:start }
+.liquor-item { box-sizing:border-box; padding:4px 0; border-bottom:1px solid #e8eaeb; min-width:0 }
+.liquor-item-info { display:flex; align-items:center; gap:8px; min-width:0 }
+.liquor-item-info svg { width:17px; height:17px; flex:none; fill:none; stroke:#4c6576; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+.liquor-item small { display:block; color:#506573; font-size:11px }
+.liquor-item small.seen { color:#267252 }
+#liquorStock .liquor-out { flex:none; padding:4px 8px; border-radius:7px; background:#f9e9e6; color:#9c3c33; font-size:11px; white-space:nowrap }
+.liquor-item input { width:20px; height:20px; margin:4px 6px; accent-color:#183b53; cursor:pointer }
+.liquor-pagination { min-height:38px; margin:4px 0; color:#506573; font-size:12px }
+#liquorStock .liquor-pagination button { min-width:44px; min-height:44px }
+.liquor-footer { padding-top:8px; border-top:1px solid #e8eaeb }
+#liquorStock [data-notify] { flex:1 }
+#liquorStock [data-stock-status] { margin:8px 0 0; min-height:1.2em; color:#506573; font-size:12px }
+@media (max-width:380px) {
+ .hub-header .header-tools { gap:0 }
+ .liquor-card { padding-inline:12px }
+}
+@media (max-width:340px) {
+ .hub-header .brand-logo { width:34px }
+ .hub-header .brand-wordmark h1 { font-size:17px }
+}

@@ -50,67 +50,67 @@ try {
    ('https://example.test/employee', gen_random_uuid(), null, '', '')`);
 
  const stock = code => rpc('public.hub_liquor_stock($1)', [code]);
- const report = (code, items, request = randomUUID()) =>
-   rpc('public.hub_liquor_report($1,$2::smallint[],$3)', [code, items, request]);
- const restock = (code, expected) => rpc('public.hub_liquor_restock($1,$2)', [code, JSON.stringify(expected)]);
+ const report = (items, request = randomUUID()) =>
+   rpc('public.hub_liquor_report($1,$2::smallint[],$3)', [null, items, request]);
+ const restock = expected => rpc('public.hub_liquor_restock($1,$2)', [null, JSON.stringify(expected)]);
  const rotate = () => rpc('public.hub_liquor_rotate_code()');
  const mark = notices => rpc('public.hub_liquor_mark_seen($1::bigint[])', [notices]);
 
  await as('anon');
- await assert.rejects(stock(null), {code:'42501'});
- await assert.rejects(report('invalid', [1]), {code:'42501'});
+ assert.equal((await stock()).manager, false);
+
  await assert.rejects(rotate(), {code:'42501'});
  await assert.rejects(mark([1]), {code:'42501'});
 
  await as('authenticated', manager);
- const code = await rotate();
- assert.match(code, /^[0-9a-f-]{36}$/);
- assert.deepEqual(await stock(null), {manager:true, items:[]});
- await assert.rejects(report(code, [1]), {code:'42501'});
+ await assert.rejects(rotate(), {code:'42501'});
+
+ assert.deepEqual(await stock(), {manager:true, items:[]});
+ await assert.rejects(report([1]), {code:'42501'});
 
  await as('anon');
- const catalog = (await stock(code)).items;
+ const catalog = (await stock()).items;
  assert.equal(catalog.length, 15);
- assert.equal(await report(code, [1, 1, 7, 9, 14], firstRequest), 4);
- const repeated = await Promise.all([report(code, [7, 9]), report(code, [9, 14])]);
+ assert.equal(await report([1, 1, 7, 9, 14], firstRequest), 4);
+ const repeated = await Promise.all([report([7, 9]), report([9, 14])]);
  assert.deepEqual(repeated, [0, 0]);
- const staffItems = (await stock(code)).items.filter(item => item.notice);
+ const staffItems = (await stock()).items.filter(item => item.notice);
  assert.deepEqual(staffItems.map(item => item.id), [1, 7, 9, 14]);
  assert(staffItems.every(item => !item.seen && item.notice === staffItems[0].notice));
  assert.equal((await db.query("select * from public.hub_notices where kind='liquor_stock'")).rows.length, 0);
 
  await as('authenticated', manager);
- const purchaseList = (await stock(null)).items;
+ const purchaseList = (await stock()).items;
  assert.deepEqual(purchaseList, staffItems);
  const {rows: notices} = await db.query("select id, kind, message from public.hub_notices where kind='liquor_stock'");
  assert.equal(notices.length, 1);
  assert.match(notices[0].message, /^4 items out of stock\nCorona, Pure Blonde, Wolf Blass Cabernet Sauvignon, Yalumba Riesling$/);
  await mark([notices[0].id]);
- await assert.rejects(restock(code, {1: staffItems[0].notice}), {code:'42501'});
+ await assert.rejects(restock({1: staffItems[0].notice}), {code:'42501'});
 
  await as('anon');
  const firstNotice = staffItems[0].notice;
- assert((await stock(code)).items.filter(item => item.notice).every(item => item.seen));
- assert.equal(await restock(code, {1: firstNotice}), 1);
- assert.equal(await report(code, [1], firstRequest), 0);
- assert.equal(await report(code, [1]), 1);
- assert.equal(await restock(code, {1: firstNotice}), 0);
- const latest = (await stock(code)).items.filter(item => item.notice);
+ assert((await stock()).items.filter(item => item.notice).every(item => item.seen));
+ assert.equal(await restock({1: firstNotice}), 1);
+ assert.equal(await report([1], firstRequest), 0);
+ assert.equal(await report([1]), 1);
+ assert.equal(await restock({1: firstNotice}), 0);
+ const latest = (await stock()).items.filter(item => item.notice);
  assert(latest[0].notice > firstNotice);
  assert.equal(latest[0].seen, false);
- assert.equal(await restock(code, Object.fromEntries(latest.map(item => [item.id, item.notice]))), 4);
+ assert.equal(await restock(Object.fromEntries(latest.map(item => [item.id, item.notice]))), 4);
 
  await as('authenticated', manager);
- assert.deepEqual(await stock(null), {manager:true, items:[]});
+ assert.deepEqual(await stock(), {manager:true, items:[]});
  assert.equal((await db.query("select * from public.hub_notices where kind='liquor_stock'")).rows.length, 2);
- const replacement = await rotate();
+
  await as('service_role');
  const {rows: queued} = await db.query('select kind, endpoint from public.hub_claim_push()');
  assert.deepEqual(queued, Array(2).fill({kind:'liquor_stock', endpoint:'https://example.test/manager'}));
  await as('anon');
- await assert.rejects(stock(code), {code:'42501'});
- assert.equal((await stock(replacement)).items.length, 15);
- console.log('Liquor stock passed: access roles, batched reports, duplicate suppression, receipts, restock, stale requests and code rotation.');
+
+ assert.equal((await stock()).items.length, 15);
+ console.log('Liquor stock passed: access roles, batched reports, duplicate suppression, receipts, restock, stale requests and code-free staff access.');
 } catch (error) {
  console.error(error.message, error.code || '');
  process.exitCode = 1;
