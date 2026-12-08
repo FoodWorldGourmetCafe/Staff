@@ -30,6 +30,7 @@
 }
 #liquorStock button:disabled { opacity:.55; cursor:default }
 #liquorStock button:focus-visible, #liquorStock input:focus-visible { outline:2px solid #366080; outline-offset:2px }
+#liquorStock[data-touch-input] :is([data-restock-all], .liquor-out):focus-visible { outline:none }
 #liquorStock [data-restock-all] { display:inline-flex; align-items:center; gap:4px; color:#267252; background:none; padding-inline:4px }
 #liquorStock [data-restock-all][hidden], #liquorStock [hidden] { display:none }
 #liquorStock [data-restock-all] svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round }

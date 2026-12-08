@@ -24,6 +24,6 @@ const roster=JSON.parse(html.match(/id="embeddedRoster">([\s\S]*?)<\/script>/)[1
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));assert.equal(manifest.display,'standalone');
 for(const icon of manifest.icons)assert(fs.existsSync(''+icon.src));
 const outer=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
-for(const m of outer.matchAll(/(?:src|href)="([^"]+)"/g)){const url=m[1];if(!/^(?:https?:|data:|#|tel:|mailto:)/.test(url))assert(fs.existsSync(''+url),url);}
+for(const m of outer.matchAll(/(?:src|href)="([^"]+)"/g)){const url=m[1];if(!/^(?:https?:|data:|#|tel:|mailto:)/.test(url))assert(fs.existsSync(url.split(/[?#]/)[0]),url);}
 console.log('Release UI passed: photo open/back, scroll restoration, heading placement, install guidance/prompt, installed state, English roster and local resource references.');
 await window.happyDOM.abort();

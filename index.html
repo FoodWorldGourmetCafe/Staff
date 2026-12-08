@@ -1,6 +1,6 @@
 
 <!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="staff-hub-release" content="2026-12-08-roster-touch-focus-v1"><link rel="preload" as="image" type="image/webp" href="restaurant-logo.143b3cd95e08.webp"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="staff-hub-release" content="2026-12-08-restock-touch-focus-v1"><link rel="preload" as="image" type="image/webp" href="restaurant-logo.143b3cd95e08.webp"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roster · Staff Hub</title>
 <link rel="icon" type="image/svg+xml" href="fw-icon-v2.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="fw-icon-v2-32.png">
@@ -367,7 +367,7 @@ body{background:#F5F4EF;color:var(--text);font:16px/1.45 'Segoe UI',Arial,sans-s
 #hubNotices{box-sizing:border-box;width:min(390px,92vw);max-height:80dvh;padding:20px;border:1px solid #d4dce1;border-radius:18px;color:#193449;background:#fffdf9;box-shadow:0 12px 45px #17364a30;font:15px/1.45 system-ui}
 #hubNotices::backdrop{background:#162a3948}.noticeHeading{display:flex;align-items:center;justify-content:space-between}.noticeHeading h2{font:600 21px system-ui;color:inherit}#hubNotices button{background:#eef2f4;border:0;border-radius:10px;color:#21445b;padding:9px 12px;cursor:pointer}.noticeHeading button{font-size:20px}
 #hubNotices ul{list-style:none;padding:0;max-height:48dvh;overflow:auto}#hubNotices li{padding:10px 0;border-bottom:1px solid #e0e5e8}#hubNotices small{color:#506573}#hubNotices [role=status]:empty{display:none}
-</style><link rel="stylesheet" href="hub-liquor-v2.css"></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="liquorStock" aria-labelledby="liquorTitle">
+</style><link rel="stylesheet" href="hub-liquor-v2.css?v=restock-focus1"></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="liquorStock" aria-labelledby="liquorTitle">
  <div class="liquor-card">
   <div class="liquor-heading">
    <div><h2 id="liquorTitle">Liquor Stock</h2><p data-subtitle>Select items that are out of stock</p></div>
@@ -959,7 +959,7 @@ if(new URLSearchParams(location.search).has('checkSize')){
  function measure(){const row=frame.contentDocument?.querySelector('tr[data-staff-row]');output.textContent='Roster · '+(row?row.querySelector('[data-highlight-row]').textContent.trim()+' · '+Math.round(row.getBoundingClientRect().height)+' CSS px':'Loading…');}
  frame.addEventListener('load',measure);window.addEventListener('resize',measure);setInterval(measure,1000);measure();
 }
-</script><script src="hub-notifications-v1.js?v=liquor1"></script><script src="hub-liquor-v2.js"></script></body></html>
+</script><script src="hub-notifications-v1.js?v=liquor1"></script><script src="hub-liquor-v2.js?v=restock-focus1"></script></body></html>
 
 
 

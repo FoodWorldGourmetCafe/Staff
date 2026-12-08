@@ -190,6 +190,16 @@
  };
  find('prev').onclick = () => { page -= 1; render(); };
  find('next').onclick = () => { page += 1; render(); };
+ function trackPointer(event) {
+   dialog.toggleAttribute('data-touch-input', event.pointerType === 'touch');
+ }
+ function clearTouchInput() {
+   dialog.removeAttribute('data-touch-input');
+ }
+ button.addEventListener('pointerdown', trackPointer);
+ dialog.addEventListener('pointerdown', trackPointer);
+ button.addEventListener('keydown', clearTouchInput);
+ dialog.addEventListener('keydown', clearTouchInput, true);
  button.onclick = () => {
    position();
    dialog.showModal();
@@ -200,6 +210,7 @@
  find('close').onclick = () => dialog.close();
  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
  dialog.addEventListener('close', () => {
+   clearTouchInput();
    button.setAttribute('aria-expanded', 'false');
    button.focus();
  });
