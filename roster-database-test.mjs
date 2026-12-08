@@ -22,6 +22,7 @@ if (!process.exitCode) {
  const folder = 'supabase/migrations';
  const permissions = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_manager_roster_writes.sql'));
  const staffActions = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_restore_staff_roster_actions.sql'));
+ const serviceRequests = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_restore_service_requests.sql'));
  try {
   await db.exec(fs.readFileSync(`${folder}/${permissions}`, 'utf8'));
   await db.exec(fs.readFileSync('roster-manager-writes-test.sql', 'utf8'));
@@ -37,6 +38,24 @@ if (!process.exitCode) {
    end $$;
   `);
   console.log('Restored employee shift swaps and requests with manager-only decisions: passed');
+  await db.exec(fs.readFileSync(`${folder}/${serviceRequests}`, 'utf8'));
+  await db.exec(fs.readFileSync('roster-service-requests-test.sql', 'utf8'));
+  await db.exec(fs.readFileSync('roster-disable-leave-test.sql', 'utf8'));
+  await db.exec(`
+   begin;
+   set local role anon;
+   do $$ begin
+    assert not has_function_privilege('anon', 'public.staff_hub_decide_service_request(date,bigint,text,text)', 'EXECUTE');
+    begin
+     perform public.staff_hub_submit_service_request(null, 0, '{}'::jsonb);
+     raise exception 'Invalid request unexpectedly accepted';
+    exception when raise_exception then
+     if sqlerrm <> 'Invalid week' then raise; end if;
+    end;
+   end $$;
+   rollback;
+  `);
+  console.log('Restored withdrawal and Bathroom requests with manager-only approval: passed');
  } catch (error) {
   console.error('Roster permissions: ' + error.message, error.where || '');
   process.exitCode = 1;
