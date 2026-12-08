@@ -47,7 +47,7 @@
 #liquorStock .liquor-out { flex:none; padding:4px 8px; border-radius:7px; background:#f9e9e6; color:#9c3c33; font-size:11px; white-space:nowrap }
 .liquor-item input { width:20px; height:20px; margin:4px 6px; accent-color:#183b53; cursor:pointer }
 .liquor-pagination { min-height:38px; margin:4px 0; color:#506573; font-size:12px }
-.liquor-pagination button { min-width:36px }
+#liquorStock .liquor-pagination button { min-width:44px; min-height:44px }
 .liquor-footer { padding-top:8px; border-top:1px solid #e8eaeb }
 #liquorStock [data-notify] { flex:1 }
 #liquorStock [data-stock-status] { margin:8px 0 0; min-height:1.2em; color:#506573; font-size:12px }
