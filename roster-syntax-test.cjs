@@ -3,8 +3,8 @@ for(const file of ['index.html']){
  const outer=fs.readFileSync(file,'utf8');const roster=JSON.parse(outer.match(/id="embeddedRoster">([\s\S]*?)<\/script>/)[1]);
  for(const [label,html] of [['outer',outer],['roster',roster]]){let n=0;for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/application\/json|\bsrc=/.test(match[1]))continue;new vm.Script(match[2],{filename:file+':'+label+':'+(++n)});}}
  assert(!outer.includes("if(document.hidden)send('lock')"));assert(!outer.includes("pagehide',()=>send('lock')"));
- assert(!roster.includes('staff_hub_submit_service_request'));
- assert(!roster.includes('completeStaffTransfer'));
+ const calls=[],w={cells:[['','','59']],published:null};const context={record:()=>w,isAdmin:false,rosterLoading:false,lockBusy:false,notify:message=>calls.push(message)};vm.createContext(context);
+ const open=roster.slice(roster.indexOf('function openRequest('),roster.indexOf("$('request-form').onsubmit"));vm.runInContext(open,context);context.openRequest(0,2);assert.deepEqual(calls,['Only the manager can edit an assigned shift.']);context.isAdmin=true;context.openRequest(0,2);assert.equal(calls.length,1);context.isAdmin=false;context.rosterLoading=true;context.openRequest(0,2);assert.equal(calls.length,1);
  const modeStart=roster.indexOf('let modeRequest=0,verifiedAdminUser=null;');
  const modeEnd=roster.indexOf('const CLEANING_KEY=',modeStart);
  const storage=new Map(),elements=new Map(),messages=[];
@@ -44,7 +44,7 @@ for(const file of ['index.html']){
   assert(!mode.isAdmin&&modeSwitch.hidden);
   await mode.restoreAdminMode('INITIAL_SESSION',session);
   assert(!mode.isAdmin&&!modeSwitch.hidden);
-  console.log(file+': JavaScript syntax and manager-only roster controls passed');
+  console.log(file+': JavaScript syntax, draft roster permissions and manager mode visibility passed');
  })().catch(error=>{
   console.error(error);
   process.exitCode=1;

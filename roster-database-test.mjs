@@ -21,10 +21,22 @@ for(const file of ['roster-rename-staff.sql','roster-rename-staff.sql','roster-r
 if (!process.exitCode) {
  const folder = 'supabase/migrations';
  const permissions = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_manager_roster_writes.sql'));
+ const staffActions = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_restore_staff_roster_actions.sql'));
  try {
   await db.exec(fs.readFileSync(`${folder}/${permissions}`, 'utf8'));
   await db.exec(fs.readFileSync('roster-manager-writes-test.sql', 'utf8'));
   console.log('Manager-only roster writes and staff draft availability: passed');
+  await db.exec(fs.readFileSync(`${folder}/${staffActions}`, 'utf8'));
+  await db.exec(fs.readFileSync('roster-unavailable-swap-test.sql', 'utf8'));
+  const adjustmentTests = fs.readFileSync('roster-actual-adjustments.sql', 'utf8');
+  await db.exec(adjustmentTests.slice(adjustmentTests.indexOf('do $$\ndeclare test_week')));
+  await db.exec(`
+   do $$ begin
+    assert not has_function_privilege('anon', 'public.staff_hub_submit_service_request(date,bigint,jsonb)', 'EXECUTE');
+    assert not has_function_privilege('anon', 'public.staff_hub_decide_service_request(date,bigint,text,text)', 'EXECUTE');
+   end $$;
+  `);
+  console.log('Restored employee shift swaps and requests with manager-only decisions: passed');
  } catch (error) {
   console.error('Roster permissions: ' + error.message, error.where || '');
   process.exitCode = 1;

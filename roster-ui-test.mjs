@@ -18,14 +18,11 @@ for(const file of ['index.html']){
   if(name==='staff_hub_decide_service_request'){approved=clone(args);const q=state.serviceRequests.find(q=>q.id===args.p_id);q.status=args.p_status;if(q.status==='approved'){if(q.kind==='withdraw')state.cells[q.row][q.col]='unavailable';else if(q.kind==='leave'){state.cells[q.row][q.col]='';state.published.cells[q.row][q.col]='';}else state.cleaning[q.day]=q.actual;}return {data:{revision:++revision}};}
   throw Error('Unexpected RPC: '+name);
  }};window.supabase={createClient:()=>client};
- for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testLoad=loadWeekFromSupabase;window.testFlush=flushRoster;window.testStartMove=button=>{transferStart(button,0,0,false);return Boolean(transferDrag);};':''));}
+ for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testSwap=()=>{transferProposal={from:0,to:1,col:9,source:record().published.cells[0][9],target:record().published.cells[1][9],week:dateKey(week)};};window.testLoad=loadWeekFromSupabase;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
  await tick();await tick();
  const $=id=>window.document.getElementById(id);
  assert.equal($('staff-mode').getAttribute('aria-pressed'),'true');
- window.document.querySelector('[data-row="0"][data-col="3"]').click();assert.equal($('request').open,true);assert.equal(state.cells[0][3],'59');
- assert.match($('request-context').textContent,/Draft: 17:00/);assert.equal($('request').querySelector('form'),null);$('request').close();
- window.document.querySelector('[data-row="1"][data-col="2"]').click();await window.testFlush();assert.equal(state.cells[1][2],'unavailable');
- window.document.querySelector('[data-row="1"][data-col="2"]').click();await window.testFlush();assert.equal(state.cells[1][2],'');
+ window.document.querySelector('[data-row="0"][data-col="3"]').click();assert.equal($('request').open,false);assert.equal(state.cells[0][3],'59');
  session={user:{id:'owner'}};callback('SIGNED_IN',session);await tick();await tick();assert.equal($('admin-mode').getAttribute('aria-pressed'),'true');assert.equal($('approvals-open').textContent,'Pending · 1');
  assert.equal($('staff-management-menu').hidden,false);assert.equal($('roster-more'),null);
  assert.ok($('manual-mode').closest('.mode-toolbar'));
@@ -59,11 +56,18 @@ for(const file of ['index.html']){
  assert.equal(window.document.querySelector('.roster-instructions'),null);assert.equal(window.document.querySelectorAll('aside.owner').length,0);
  assert.equal($('request-leave'),null);
  $('approvals').close();$('staff-mode').click();
- state.cells[0][9]='59';state.cells[1][9]='unavailable';state.published={cells:clone(state.cells),at:new Date().toISOString()};await window.testLoad();
- const publishedCell=window.document.querySelector('[data-row="0"][data-col="9"]');
- assert.equal(window.testStartMove(publishedCell),false);publishedCell.click();assert.equal($('request').open,true);$('request').close();
- window.document.querySelector('[data-row="1"][data-col="9"]').click();await window.testFlush();
- assert.equal(state.cells[0][9],'59');assert.equal(state.cells[1][9],'unavailable');assert.equal(state.published.cells[0][9],'59');assert.equal(state.transfers.length,0);
+ state.cells[0][7]='59';state.cells[1][7]='59';state.cells[0][9]='59';state.cells[1][9]='unavailable';state.published={cells:clone(state.cells),at:new Date().toISOString()};await window.testLoad();
+ for(const [row,button,kind,time] of [[0,'request-overtime','overtime','22:00'],[1,'request-early','early_leave','20:00']]){
+  window.document.querySelector(`[data-row="${row}"][data-col="7"]`).click();assert.equal($('request').open,true);
+  $(button).click();$('actual-end').value=time;$('request-form').onsubmit({preventDefault(){}});
+  await new Promise(resolve=>setTimeout(resolve,350));
+  assert(state.requests.some(q=>q.row===row&&q.kind===kind&&q.status==='pending'));assert.equal(state.published.cells[row][7],'59');
+ }
+ window.testSwap();$('transfer-submit').click();assert.equal($('confirm').open,true);assert.ok($('confirm-text').textContent.includes('agreed'));assert.equal(state.cells[0][9],'59');
+ $('confirm').querySelector('[data-close]').click();assert.equal(state.cells[0][9],'59');assert.equal(state.cells[1][9],'unavailable');
+ window.testSwap();$('transfer-submit').click();$('confirm-action').click();await new Promise(r=>setTimeout(r,400));
+ assert.equal(state.cells[0][9],'unavailable');assert.equal(state.cells[1][9],'59');assert.equal(state.published.cells[1][9],'59');assert.equal(state.transfers.at(-1).availabilityConfirmed,true);
+ assert.equal(window.document.querySelector('[data-row="1"][data-col="9"]').textContent,'5-9');
  const originalWeek=window.testWeek(),prior=new Date(originalWeek+'T12:00:00Z'),later=new Date(prior);prior.setUTCDate(prior.getUTCDate()-7);later.setUTCDate(later.getUTCDate()+7);
  $('admin-mode').click();await tick();await tick();
  session={user:{id: "owner"}};callback("SIGNED_IN",session);await tick();await tick();$("admin-mode").click();await tick();await tick();const weeklySnapshot=clone(state);
@@ -73,7 +77,7 @@ for(const file of ['index.html']){
  await window.testSetWeek(originalWeek);const hoursBeforeRemoval=$('grand-total').textContent;$('staff-remove-open').click();$('staff-remove-select').value='0';await $('staff-manager-form').onsubmit({preventDefault(){}});assert.ok($('table-body').textContent.includes('Alice Smith'));assert.equal($('grand-total').textContent,hoursBeforeRemoval);assert.ok(window.testExport().some(row=>row[0]==='Alice Smith'));
  await window.testSetWeek(prior.toISOString().slice(0,10));assert.ok($('table-body').textContent.includes('Alice Smith'));assert.ok(window.testExport().some(row=>row[0]==='Alice Smith'));
  await window.testSetWeek(later.toISOString().slice(0,10));assert.ok(!$('table-body').textContent.includes('Alice Smith'));assert.ok($('table-body').textContent.includes('New Employee'));assert.deepEqual(state,weeklySnapshot);
- console.log(file+': read-only staff roster, draft red lines, manager controls, legacy approvals, logout and staff membership passed');
+ console.log(file+': draft roster permissions, existing approvals, published employee requests and confirmed swaps passed');
  await window.happyDOM.abort();
 }
 
