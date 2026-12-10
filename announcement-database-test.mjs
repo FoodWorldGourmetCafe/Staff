@@ -41,7 +41,7 @@ try {
   grant insert,update,select on public.staff_hub_weeks to anon,authenticated;
  `);
  for(const file of fs.readdirSync('supabase/migrations').filter(name =>
-   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements)\.sql$/.test(name)).sort()){
+   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_marks)\.sql$/.test(name)).sort()){
    await db.exec(fs.readFileSync(`supabase/migrations/${file}`,'utf8')
      .replace(/^create extension if not exists (?:pg_net|pg_cron);\r?\n/gm,''));
  }
@@ -128,6 +128,31 @@ try {
  await db.query('select public.hub_delete_announcement($1,1)',[general]);
  await as('anon');
  assert.equal((await snapshot()).notices.filter(item=>item.kind==='announcement_cancelled').length,1);
+ // A staff availability mark survives the write without creating a notice or push.
+ const quietWeek='2099-12-14';
+ await db.query('insert into public.staff_hub_weeks values($1,1,$2)',[quietWeek,{...first,cells:[['','','','']]}]);
+ const unavailable={...first,cells:[['','','unavailable','']]};
+ await db.query('update public.staff_hub_weeks set revision=2,state=$2 where week_start=$1',[quietWeek,unavailable]);
+ assert.equal(await scalar("(select state#>>'{cells,0,2}' from public.staff_hub_weeks where week_start=$1)",[quietWeek]),'unavailable');
+ await as('authenticated',admin);
+ assert(!(await snapshot()).notices.some(item=>item.week_start===quietWeek));
+ await as('service_role');
+ assert.equal((await db.query('select * from public.hub_claim_push() where week_start=$1',[quietWeek])).rows.length,0);
+
+ // A pending transfer in the same write is still delivered to admins.
+ await as('anon');
+ const mixed={...unavailable,cells:[['','','unavailable',''],['','','unavailable','']],transfers:second.transfers};
+ await db.query('update public.staff_hub_weeks set revision=3,state=$2 where week_start=$1',[quietWeek,mixed]);
+ await as('authenticated',admin);
+ const mixedNotices=(await snapshot()).notices.filter(item=>item.week_start===quietWeek);
+ assert.deepEqual(mixedNotices.map(item=>item.kind),['pending']);
+ assert.match(mixedNotices[0].message,/Transfer/);
+ assert.doesNotMatch(mixedNotices[0].message,/Unavailable/);
+ await as('service_role');
+ const mixedPush=(await db.query('select * from public.hub_claim_push() where week_start=$1',[quietWeek])).rows;
+ assert.equal(mixedPush.length,2);
+ assert(mixedPush.every(item=>item.kind==='pending'));
+
  console.log('Announcements DB passed: authority, atomic notices, payloads, no-op and retry, staff audience, grouped roster changes, publish, expiry and cancellation.');
 } finally {
  await db.close();
