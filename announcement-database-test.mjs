@@ -41,7 +41,7 @@ try {
   grant insert,update,select on public.staff_hub_weeks to anon,authenticated;
  `);
  for(const file of fs.readdirSync('supabase/migrations').filter(name =>
-   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears))\.sql$/.test(name)).sort()){
+   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears)|(?:hide|purge)_expired_tour_activity)\.sql$/.test(name)).sort()){
    await db.exec(fs.readFileSync(`supabase/migrations/${file}`,'utf8')
      .replace(/^create extension if not exists (?:pg_net|pg_cron);\r?\n/gm,''));
  }
@@ -162,6 +162,49 @@ try {
  const mixedPush=(await db.query('select * from public.hub_claim_push() where week_start=$1',[quietWeek])).rows;
  assert.equal(mixedPush.length,2);
  assert(mixedPush.every(item=>item.kind==='pending'));
+
+ // Active tours, reschedules and cancellations share the Sydney midnight deadline.
+ const nightTour='10000000-0000-0000-0000-000000000003';
+ const nightCancellation='10000000-0000-0000-0000-000000000004';
+ await as('authenticated',admin);
+ await save(nightTour,...tourArgs.slice(1));
+ const rescheduled=await save(nightTour,1,'tour',null,'Late arrival','2099-12-14','19:30',25,3,28);
+ await save(nightCancellation,...tourArgs.slice(1));
+ await db.query('select public.hub_delete_announcement($1,1)',[nightCancellation]);
+ await as('anon');
+ staff=await snapshot();
+ assert.equal(staff.notices.filter(n=>n.announcement_id===nightTour).length,2);
+ assert(staff.notices.filter(n=>n.announcement_id===nightTour).every(n=>n.tour_expires_at===rescheduled.expires_at));
+ assert(staff.notices.some(n=>n.announcement_id===nightCancellation&&n.kind==='announcement_cancelled'&&n.tour_expires_at));
+ await as('postgres');
+ await db.query("update public.hub_announcements set expires_at=now()-interval '1 second' where id=any($1::uuid[])",
+   [[nightTour,nightCancellation]]);
+ assert.equal(await scalar('(select count(*)::int from public.hub_announcements where id=any($1::uuid[]))',[[nightTour,nightCancellation]]),2);
+ assert.equal(await scalar('(select count(*)::int from public.hub_notices where announcement_id=any($1::uuid[]))',[[nightTour,nightCancellation]]),4);
+ await as('authenticated',admin);
+ assert(!(await snapshot()).announcements.some(item=>item.id===nightTour));
+ await as('anon');
+ staff=await snapshot();
+ assert(!staff.announcements.some(item=>item.id===nightTour));
+ assert(!staff.notices.some(item=>[nightTour,nightCancellation].includes(item.announcement_id)));
+ assert(staff.notices.some(item=>item.announcement_id===general));
+ await as('service_role');
+ const midnightPush=await db.query('select * from public.hub_claim_push() where announcement_id=any($1::uuid[])',
+   [[nightTour,nightCancellation]]);
+ assert.equal(midnightPush.rows.length,0);
+ await assert.rejects(scalar('public.hub_purge_expired_tours()'),{code:'42501'});
+ await as('authenticated',admin);
+ await assert.rejects(scalar('public.hub_purge_expired_tours()'),{code:'42501'});
+ await as('postgres');
+ const dueIds=[nightTour,nightCancellation];
+ const queuedBefore=await scalar('(select count(*)::int from public.hub_push_queue q join public.hub_notices n on n.id=q.notice_id where n.announcement_id=any($1::uuid[]))',[dueIds]);
+ assert(queuedBefore>0);
+ assert.equal(await scalar('public.hub_purge_expired_tours()'),2);
+ assert.equal(await scalar('(select count(*)::int from public.hub_announcements where id=any($1::uuid[]))',[dueIds]),0);
+ assert.equal(await scalar('(select count(*)::int from public.hub_notices where announcement_id=any($1::uuid[]))',[dueIds]),0);
+ assert.equal(await scalar('(select count(*)::int from public.hub_push_queue q left join public.hub_notices n on n.id=q.notice_id where n.id is null)'),0);
+ assert.equal(await scalar('(select count(*)::int from public.hub_announcements where id=any($1::uuid[]))',[[tour,general]]),2);
+ assert.equal(await scalar('public.hub_purge_expired_tours()'),0);
 
  console.log('Announcements DB passed: authority, atomic notices, payloads, no-op and retry, staff audience, grouped roster changes, publish, expiry and cancellation.');
 } finally {
