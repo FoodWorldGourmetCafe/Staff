@@ -27,7 +27,7 @@ Deno.serve(async req => {
     async function send(job) {
       try {
         await webpush.sendNotification({endpoint:job.endpoint,keys:{p256dh:job.p256dh,auth:job.auth_key}},
-          JSON.stringify({kind:job.kind,week:job.week_start,message:job.message,id:job.notice_id}),
+          JSON.stringify({kind:job.kind,week:job.week_start,message:job.message,id:job.notice_id,announcement:job.announcement_id}),
           {TTL:3600,timeout:8000,vapidDetails:{subject:"https://foodworldgourmetcafe.github.io/Staff/",publicKey:settings.public_key,privateKey:settings.private_key}});
         await db.from("hub_push_queue").delete().eq("id",job.job_id).throwOnError();
       } catch (error) {
