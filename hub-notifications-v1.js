@@ -147,9 +147,12 @@
    const inner = element('div'), body = element('div',undefined,'announcement-detail-body');
    if (item.kind==='tour') {
      const numbers = element('dl');
-     for (const [label,value] of [['Guests',item.guests],['Drivers',item.drivers],['Total meals',item.meals]]) {
+     for (const metric of ['guests','drivers','meals']) {
        const field = element('div');
-       field.append(element('dt',label),element('dd',value));
+       const label = form.querySelector(`[data-metric="${metric}"]`);
+       const caption = element('dt',undefined,'announcement-metric-label');
+       caption.append(...Array.from(label.childNodes,node=>node.cloneNode(true)));
+       field.append(caption,element('dd',item[metric]));
        numbers.append(field);
      }
      body.append(numbers);
