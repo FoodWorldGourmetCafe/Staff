@@ -41,7 +41,7 @@ try {
   grant insert,update,select on public.staff_hub_weeks to anon,authenticated;
  `);
  for(const file of fs.readdirSync('supabase/migrations').filter(name =>
-   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_marks)\.sql$/.test(name)).sort()){
+   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears))\.sql$/.test(name)).sort()){
    await db.exec(fs.readFileSync(`supabase/migrations/${file}`,'utf8')
      .replace(/^create extension if not exists (?:pg_net|pg_cron);\r?\n/gm,''));
  }
@@ -130,7 +130,8 @@ try {
  assert.equal((await snapshot()).notices.filter(item=>item.kind==='announcement_cancelled').length,1);
  // A staff availability mark survives the write without creating a notice or push.
  const quietWeek='2099-12-14';
- await db.query('insert into public.staff_hub_weeks values($1,1,$2)',[quietWeek,{...first,cells:[['','','','']]}]);
+ const blank={...first,cells:[['','','','']]};
+ await db.query('insert into public.staff_hub_weeks values($1,1,$2)',[quietWeek,blank]);
  const unavailable={...first,cells:[['','','unavailable','']]};
  await db.query('update public.staff_hub_weeks set revision=2,state=$2 where week_start=$1',[quietWeek,unavailable]);
  assert.equal(await scalar("(select state#>>'{cells,0,2}' from public.staff_hub_weeks where week_start=$1)",[quietWeek]),'unavailable');
@@ -139,10 +140,19 @@ try {
  await as('service_role');
  assert.equal((await db.query('select * from public.hub_claim_push() where week_start=$1',[quietWeek])).rows.length,0);
 
+ // Clearing the mark also saves without a notice or push.
+ await as('anon');
+ await db.query('update public.staff_hub_weeks set revision=3,state=$2 where week_start=$1',[quietWeek,blank]);
+ assert.equal(await scalar("(select state#>>'{cells,0,2}' from public.staff_hub_weeks where week_start=$1)",[quietWeek]),'');
+ await as('authenticated',admin);
+ assert(!(await snapshot()).notices.some(item=>item.week_start===quietWeek));
+ await as('service_role');
+ assert.equal((await db.query('select * from public.hub_claim_push() where week_start=$1',[quietWeek])).rows.length,0);
+
  // A pending transfer in the same write is still delivered to admins.
  await as('anon');
  const mixed={...unavailable,cells:[['','','unavailable',''],['','','unavailable','']],transfers:second.transfers};
- await db.query('update public.staff_hub_weeks set revision=3,state=$2 where week_start=$1',[quietWeek,mixed]);
+ await db.query('update public.staff_hub_weeks set revision=4,state=$2 where week_start=$1',[quietWeek,mixed]);
  await as('authenticated',admin);
  const mixedNotices=(await snapshot()).notices.filter(item=>item.week_start===quietWeek);
  assert.deepEqual(mixedNotices.map(item=>item.kind),['pending']);
