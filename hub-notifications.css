@@ -83,6 +83,9 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices .announcement-metric-label svg { width:16px; height:16px; color:#476b78; stroke-width:1.65 }
 #hubNotices form .announcement-counts label { color:#294d59; font-size:13px; font-weight:650 }
 #hubNotices form .announcement-counts input,.announcement-detail-body dd { text-align:center }
+#hubNotices .announcement-counts input[type="number"] { appearance:textfield }
+#hubNotices .announcement-counts input::-webkit-inner-spin-button,
+#hubNotices .announcement-counts input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0 }
 #hubNotices .announcement-detail-body .announcement-metric-label { color:#294d59 }
 #hubNotices:has([data-compose]:not([hidden])) {
  width:min(400px,calc(100vw - 16px)); border-radius:26px; background:#f9f8f3; color:#202322;
@@ -92,6 +95,11 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices:has([data-compose]:not([hidden])) [data-back] { min-width:30px }
 #hubNotices:has([data-compose]:not([hidden])) .notice-scroll { padding:0 18px }
 #hubNotices form { display:grid; gap:11px; padding:0 1px 12px }
+#hubNotices[data-keyboard] { max-height:var(--notice-room) }
+#hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-heading { padding-block:7px 4px }
+#hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-footer { padding-block:4px 8px }
+#hubNotices[data-keyboard] .announcement-types { position:static }
+
 #hubNotices .announcement-types {
  position:sticky; top:0; z-index:1; padding:2px 0 7px; margin:0; background:#f9f8f3;
 }

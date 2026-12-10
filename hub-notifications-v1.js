@@ -37,6 +37,7 @@
  let readIds = new Set(), legacySeen = 0, activeTab = 'notices', compose, deletion, mutationBusy = false;
  let channel, refreshTimer, expiryTimer, running, requestedAgain = false, closingTimer, toastTimer;
  let pendingLink, markingStock = false, pushBusy = false, pushQueue = Promise.resolve();
+ let focusPositionFrame;
 
  function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
  function save(key,value) { try { localStorage.setItem(key,value); } catch {} }
@@ -53,8 +54,23 @@
    return item.kind === 'liquor_stock' ? !item.stock_seen_at && !stockSeen.has(item.id)
      : Number(item.id) > legacySeen && !readIds.has(String(item.id));
  }
+ function isTourSummary(item) {
+   return item.announcement_id && item.kind!=='announcement_cancelled'
+     && /^Tour Group · [^\n]+\n\d+ guests? \+ \d+ drivers? · \d+ meals?$/.test(item.message);
+ }
+ function visibleNotices() {
+   // The snapshot is newest first, so updates and cancellations replace older tour summaries.
+   const superseded = new Set();
+   return notices.filter(item=>{
+     if (Date.parse(item.tour_expires_at)<=Date.now()) return false;
+     const id=item.announcement_id;
+     if (superseded.has(id) && isTourSummary(item)) return false;
+     if (id && (item.kind==='announcement_updated' || item.kind==='announcement_cancelled')) superseded.add(id);
+     return true;
+   });
+ }
  function updateBell() {
-   const count = loaded ? notices.filter(unread).length : 0;
+   const count = loaded ? visibleNotices().filter(unread).length : 0;
    bell.dataset.unread = count > 99 ? '99+' : String(count);
    bell.classList.toggle('has-unread',count > 0);
    bell.setAttribute('aria-label',count ? `Notifications, ${count} unread` : 'Notifications');
@@ -99,8 +115,9 @@
    const list = find('notice-list');
    const oldFocus = document.activeElement?.dataset.noticeId;
    list.replaceChildren();
-   if (!notices.length) list.append(element('li',loaded?'No notifications yet.':'Loading…','notice-empty'));
-   for (const item of notices) {
+   const visible=visibleNotices();
+   if (!visible.length) list.append(element('li',loaded?'No notifications yet.':'Loading…','notice-empty'));
+   for (const item of visible) {
      const row = element('li'), button = element('button',undefined,'notice-row');
      button.type = 'button';
      button.dataset.noticeId = item.id;
@@ -108,16 +125,19 @@
      const content=element('span',undefined,'notice-row-content');
      const message=item.kind==='published'&&item.week_start
        ? `Week of ${formatDate(item.week_start)} · ${item.message}` : item.message;
-     content.append(element('strong',titles[item.kind] || 'Notification'),element('span',message,'notice-message'));
-     if (item.announcement_id) {
+     const tourSummary=isTourSummary(item);
+     const opensAnnouncement=Boolean(item.announcement_id && !tourSummary);
+     content.append(element('strong',titles[item.kind] || 'Notification'));
+     content.append(element('span',message,'notice-message'));
+     if (opensAnnouncement) {
        content.append(element('span',item.kind==='announcement_cancelled'?'View cancellation':'View announcement','notice-link-text'));
      }
      content.append(element('small',timestamp.format(new Date(item.created_at))));
      button.append(icon(artwork[item.announcement_id?'bulletin':'roster']),content);
-     if (item.announcement_id) button.append(icon('m9 6 6 6-6 6'));
+     if (opensAnnouncement) button.append(icon('m9 6 6 6-6 6'));
      button.onclick = () => {
        markRead(item,button);
-       if (item.announcement_id) showAnnouncement(item.announcement_id,item.kind==='announcement_cancelled');
+       if (opensAnnouncement) showAnnouncement(item.announcement_id,item.kind==='announcement_cancelled');
      };
      row.append(button);
      list.append(row);
@@ -204,7 +224,7 @@
    list.replaceChildren(); history.replaceChildren();
    for (const item of announcements) {
      if (active(item)) list.append(announcementRow(item));
-     else if (admin) history.append(announcementRow(item));
+     else if (admin && item.kind!=='tour') history.append(announcementRow(item));
    }
    const count=list.children.length;
    find('active-count').textContent=loaded&&count?`${count} active ${count===1?'announcement':'announcements'}`:'';
@@ -216,10 +236,17 @@
      const selector = confirm?'[data-cancel-delete]':focusedControl?`[${focusedControl}]`:'.announcement-toggle';
      (row?.querySelector(selector) || row?.querySelector('.announcement-toggle'))?.focus({preventScroll:true});
    }
+   scheduleExpiry();
+ }
+ function scheduleExpiry() {
    clearTimeout(expiryTimer);
-   const nextExpiry = announcements.filter(active).reduce((next,item)=>Math.min(next,Date.parse(item.expires_at)),Infinity);
-   if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(renderAnnouncements,
-     Math.min(2147483647,Math.max(0,nextExpiry-Date.now()+25)));
+   const now=Date.now();
+   const deadlines=[...announcements.map(item=>Date.parse(item.expires_at)),
+     ...notices.map(item=>Date.parse(item.tour_expires_at))];
+   const next=deadlines.reduce((earliest,deadline)=>deadline>now?Math.min(earliest,deadline):earliest,Infinity);
+   if (Number.isFinite(next)) expiryTimer = setTimeout(()=>{
+     renderNotices(); updateBell(); renderAnnouncements();
+   },Math.min(2147483647,next-now+25));
  }
  function setTab(tab) {
    if (compose || mutationBusy) return;
@@ -251,7 +278,7 @@
      return;
    }
    pendingLink = undefined;
-   const item = announcements.find(item=>item.id===id&&(admin||active(item)));
+   const item = announcements.find(item=>item.id===id&&(active(item)||(admin&&item.kind!=='tour')));
    if (!item) {
      info.hidden = false;
      info.textContent = cancelled ? 'This announcement was cancelled.' : 'This announcement has expired or been deleted.';
@@ -318,6 +345,7 @@
      if (noticesChanged) renderNotices();
      announcementsDirty ||= announcementsChanged;
      if (announcementsDirty && !mutationBusy) renderAnnouncements();
+     else scheduleExpiry();
      updateBell();
      if (!find('retry').hidden) { find('toast').textContent=''; showLoadError(false); }
      if (pendingLink && panel.open) followAnnouncementLink(pendingLink);
@@ -367,7 +395,10 @@
  }
  function openEditor(item) {
    if (!admin || mutationBusy) return;
-   compose = {id:item?.id || crypto.randomUUID(), revision:item?.revision || 0, returnFocus:document.activeElement};
+   compose = {
+     id:item?.id || crypto.randomUUID(), revision:item?.revision || 0, returnFocus:document.activeElement,
+     viewportHeight:window.visualViewport?.height || innerHeight, viewportWidth:innerWidth
+   };
    scrollByTab.announcements=scroll.scrollTop;
    form.reset();
    fields.kind.value=item?.kind || 'tour';
@@ -392,6 +423,7 @@
    for (const key of ['close','push-settings']) find(key).hidden=true;
    scroll.scrollTop=0;
    document.getElementById('noticeTitle').focus({preventScroll:true});
+   position();
  }
  function closeEditor() {
    const previous=compose;
@@ -403,6 +435,7 @@
    panel.querySelector('.notice-tabs').hidden=false;
    document.getElementById('announcementFeed').hidden=false;
    scroll.scrollTop=scrollByTab.announcements || 0;
+   position();
    if (previous?.returnFocus?.isConnected) previous.returnFocus.focus({preventScroll:true});
    else find('new').focus({preventScroll:true});
    if (pendingLink && panel.open) followAnnouncementLink(pendingLink);
@@ -498,9 +531,33 @@
    const width=panel.offsetWidth;
    const left=(document.documentElement.clientWidth-width)/2;
    panel.style.setProperty('--notice-origin',Math.max(0,Math.min(width,center-left))+'px');
+   const focused=document.activeElement;
+   const editing=form.contains(focused) && focused.matches('input:not([type=hidden]), textarea');
+   if (compose && compose.viewportWidth!==innerWidth) {
+     compose.viewportWidth=innerWidth;
+     compose.viewportHeight=Math.max(innerHeight,viewHeight);
+   }
+   const fullHeight=Math.max(innerHeight,compose?.viewportHeight || 0);
+   // The mobile keyboard can shrink or pan the visual viewport independently of the layout.
+   const keyboard=Boolean(compose && navigator.maxTouchPoints && view?.scale===1
+     && (editing || panel.hasAttribute('data-keyboard')) && fullHeight-viewHeight>100);
+   const bottomGap=keyboard?16:8;
+   panel.toggleAttribute('data-keyboard',keyboard);
    panel.style.setProperty('--notice-top',(viewTop+8)+'px');
-   panel.style.setProperty('--notice-bottom',Math.max(8,innerHeight-viewTop-viewHeight+8)+'px');
-   panel.style.setProperty('--notice-room',viewHeight*.75+'px');
+   panel.style.setProperty('--notice-bottom',Math.max(bottomGap,innerHeight-viewTop-viewHeight+bottomGap)+'px');
+   panel.style.setProperty('--notice-room',(keyboard?Math.min(fullHeight*.75,viewHeight-8-bottomGap):viewHeight*.75)+'px');
+
+   if (keyboard && editing) keepFieldVisible(focused);
+ }
+ function keepFieldVisible(field) {
+   const visible=scroll.getBoundingClientRect();
+   const input=field.getBoundingClientRect();
+   const label=field.closest('label')?.getBoundingClientRect() || input;
+   const target=label.height+12<=visible.height?label:input;
+   const top=visible.top+6, bottom=visible.bottom-6;
+   // Move the form scroller only, leaving the roster behind the dialog in place.
+   if (target.top<top || target.height>bottom-top) scroll.scrollTop+=target.top-top;
+   else if (target.bottom>bottom) scroll.scrollTop+=target.bottom-bottom;
  }
  function openNotices({id,cancelled=false,noticeId}={}) {
    clearTimeout(closingTimer);
@@ -532,6 +589,10 @@
  find('back').onclick=closeEditor;
  find('retry').onclick=()=>refreshSoon(0);
  form.addEventListener('input',updatePublishButton);
+ form.addEventListener('focusin',()=>{
+   cancelAnimationFrame(focusPositionFrame);
+   focusPositionFrame=requestAnimationFrame(position);
+ });
  for (const button of form.querySelectorAll('[data-kind]')) button.onclick=()=>{
    fields.kind.value=button.dataset.kind;
    updateFields();
