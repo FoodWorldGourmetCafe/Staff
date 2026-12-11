@@ -4,7 +4,7 @@ for(const file of ['index.html']){
  const html=fs.readFileSync(file,'utf8'),roster=JSON.parse(html.match(/id="embeddedRoster">([\s\S]*?)<\/script>/)[1]);
  const window=new Window({url:'https://example.test',settings:{disableJavaScriptEvaluation:true,disableCSSFileLoading:true,disableJavaScriptFileLoading:true}});
  window.document.write(roster);window.ResizeObserver=class{observe(){}};window.setInterval=()=>0;window.clearInterval=()=>{};
- const directory=[{slot:0,name:'Alice',active:true},{slot:1,name:'Bob',active:true},{slot:2,name:'Former',active:false}];let state={cells:directory.map(()=>Array(14).fill('')),published:null,requests:[],transfers:[],cleaning:{}};state.cells[0][3]='59';let revision=1,session=null,callback,submitted,approved,membershipWeek;
+ const directory=[{slot:0,name:'Alice',active:true},{slot:1,name:'Bob',active:true},{slot:2,name:'Former',active:false}];let state={cells:directory.map(()=>Array(14).fill('')),published:null,requests:[],transfers:[],cleaning:{}};state.cells[0][3]='59';let revision=1,session=null,callback,submitted,approved,membershipWeek,failRosterSave=false,releaseRosterSave;
  const clone=x=>JSON.parse(JSON.stringify(x));
  const auth={getSession:async()=>({data:{session}}),onAuthStateChange:cb=>{callback=cb;return{};}};
  const client={auth,from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:session?{user_id:session.user.id}:null})})})}),rpc:async(name,args)=>{
@@ -14,7 +14,11 @@ for(const file of ['index.html']){
   if(name==='staff_hub_list_staff_v3')return {data:directory};
   if(name.startsWith('staff_hub_get_week'))return {data:{state:clone(state),revision}};
   if(name==='staff_hub_roster_lock_status')return {data:{version:1,can_edit:false}};
-  if(name.startsWith('staff_hub_save_week')){state=clone(args.p_state);return {data:{revision:++revision}};}
+  if(name.startsWith('staff_hub_save_week')){
+   if(failRosterSave)return {error:{message:'Temporary network failure'}};
+   if(releaseRosterSave)await new Promise(resolve=>releaseRosterSave=resolve);
+   state=clone(args.p_state);return {data:{revision:++revision}};
+  }
   if(name==='staff_hub_submit_service_request'){submitted=clone(args);state.serviceRequests||=[];state.serviceRequests.push({...args.p_request,id:'request-'+state.serviceRequests.length,status:'pending'});return {data:{revision:++revision}};}
   if(name==='staff_hub_decide_service_request'){approved=clone(args);const q=state.serviceRequests.find(q=>q.id===args.p_id);q.status=args.p_status;if(q.status==='approved'){if(q.kind==='withdraw')state.cells[q.row][q.col]='unavailable';else if(q.kind==='leave'){state.cells[q.row][q.col]='';state.published.cells[q.row][q.col]='';}else state.cleaning[q.day]=q.actual;}return {data:{revision:++revision}};}
   throw Error('Unexpected RPC: '+name);
@@ -64,6 +68,31 @@ for(const file of ['index.html']){
  window.testSwap();$('transfer-submit').click();$('confirm-action').click();await new Promise(r=>setTimeout(r,400));
  assert.equal(state.cells[0][9],'unavailable');assert.equal(state.cells[1][9],'59');assert.equal(state.published.cells[1][9],'59');assert.equal(state.transfers.at(-1).availabilityConfirmed,true);
  assert.equal(window.document.querySelector('[data-row="1"][data-col="9"]').textContent,'5-9');
+ window.document.querySelector('[data-row="1"][data-col="9"]').click();
+ assert.equal($('request').open,true);
+ $('request-overtime').click();
+ $('actual-end').value='21:30';
+ failRosterSave=true;
+ await $('request-form').onsubmit({preventDefault(){}});
+ assert.equal($('request').open,true);
+ assert.equal($('request-submit').hasAttribute('data-success'),false);
+ assert.match($('request-error').textContent,/Saved on this device/);
+ assert.equal(state.requests.length,0);
+ failRosterSave=false;
+ releaseRosterSave=true;
+ const request=$('request-form').onsubmit({preventDefault(){}});
+ await tick();
+ assert.equal($('request-submit').disabled,true);
+ assert.equal($('request-submit').hasAttribute('data-success'),false);
+ assert.equal(typeof releaseRosterSave,'function');
+ releaseRosterSave();
+ releaseRosterSave=null;
+ await tick();
+ assert.equal($('request-submit').hasAttribute('data-success'),true);
+ await request;
+ assert.equal($('request').open,false);
+ assert.equal(state.requests.length,1);
+ assert.equal(state.requests[0].actual,'custom:17:00-21:30');
  const originalWeek=window.testWeek(),prior=new Date(originalWeek+'T12:00:00Z'),later=new Date(prior);prior.setUTCDate(prior.getUTCDate()-7);later.setUTCDate(later.getUTCDate()+7);
  $('admin-mode').click();await tick();await tick();
  session={user:{id: "owner"}};callback("SIGNED_IN",session);await tick();await tick();$("admin-mode").click();await tick();await tick();const weeklySnapshot=clone(state);

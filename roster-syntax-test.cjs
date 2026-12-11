@@ -3,7 +3,7 @@ for(const file of ['index.html']){
  const outer=fs.readFileSync(file,'utf8');const roster=JSON.parse(outer.match(/id="embeddedRoster">([\s\S]*?)<\/script>/)[1]);
  for(const [label,html] of [['outer',outer],['roster',roster]]){let n=0;for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/application\/json|\bsrc=/.test(match[1]))continue;new vm.Script(match[2],{filename:file+':'+label+':'+(++n)});}}
  assert(!outer.includes("if(document.hidden)send('lock')"));assert(!outer.includes("pagehide',()=>send('lock')"));
- const calls=[],w={cells:[['','','59']],published:null};const context={record:()=>w,isAdmin:false,rosterLoading:false,lockBusy:false,openServiceRequest:(...args)=>calls.push(args)};vm.createContext(context);
+ const calls=[],w={cells:[['','','59']],published:null};const context={record:()=>w,isAdmin:false,rosterLoading:false,lockBusy:false,requestBusy:false,openServiceRequest:(...args)=>calls.push(args)};vm.createContext(context);
  const open=roster.slice(roster.indexOf('function openRequest('),roster.indexOf("$('request-form').onsubmit"));vm.runInContext(open,context);context.openRequest(0,2);assert.deepEqual(calls,[['withdraw',0,2]]);context.isAdmin=true;context.openRequest(0,2);assert.equal(calls.length,1);context.isAdmin=false;context.rosterLoading=true;context.openRequest(0,2);assert.equal(calls.length,1);
  const modeStart=roster.indexOf('let modeRequest=0,verifiedAdminUser=null;');
  const modeEnd=roster.indexOf('const CLEANING_KEY=',modeStart);
