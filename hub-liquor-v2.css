@@ -12,17 +12,21 @@
 #liquorStock::before {
  content:''; position:absolute; left:var(--liquor-arrow,50%); top:-5px;
  width:12px; height:12px; transform:translateX(-50%) rotate(45deg);
- border-top:1px solid #dce3e7; border-left:1px solid #dce3e7; background:#fffdf9;
+ border-top:1px solid #dce3e7; border-left:1px solid #dce3e7; background:#fcfbf7;
 }
 .liquor-card {
- box-sizing:border-box; max-height:inherit; overflow:auto; overscroll-behavior:contain;
- background:#fffdf9; border:1px solid #dce3e7; border-radius:18px;
- box-shadow:0 12px 38px #17364a2b; padding:14px 16px;
+ box-sizing:border-box; position:relative; display:flex; flex-direction:column;
+ max-height:inherit; overflow:hidden; overscroll-behavior:contain;
+ background:#fcfbf7; border:1px solid #dce3e7; border-radius:18px;
+ box-shadow:0 12px 38px #17364a2b; padding:10px 16px 13px;
 }
+.liquor-content { display:flex; flex-direction:column; min-height:0 }
+.liquor-content > :not(.liquor-items) { flex:none }
 .liquor-heading, .liquor-pagination, .liquor-item, .liquor-footer {
  display:flex; align-items:center; justify-content:space-between; gap:8px;
 }
-.liquor-heading h2 { margin:0; color:inherit; font:650 20px/1.2 system-ui,sans-serif }
+.liquor-heading h2 { margin:0; color:inherit; font:700 21px/1.2 system-ui,sans-serif }
+.liquor-heading h2:focus { outline:none }
 .liquor-heading p { margin:4px 0 0; color:#506573; font-size:12px }
 #liquorStock button {
  min-height:36px; border:0; border-radius:9px; background:#edf1f3;
@@ -31,27 +35,43 @@
 #liquorStock button:disabled { opacity:.55; cursor:default }
 #liquorStock button:focus-visible, #liquorStock input:focus-visible { outline:2px solid #366080; outline-offset:2px }
 #liquorStock[data-touch-input] :is([data-restock-all], .liquor-out):focus-visible { outline:none }
-#liquorStock [data-restock-all] { display:inline-flex; align-items:center; gap:4px; color:#267252; background:none; padding-inline:4px }
+#liquorStock [data-restock-all] { display:inline-flex; align-items:center; gap:5px; color:#2d6551; background:none; padding-inline:6px }
 #liquorStock [data-restock-all][hidden], #liquorStock [hidden] { display:none }
 #liquorStock [data-restock-all] svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round }
 #liquorStock [data-close] { flex:none; width:36px; padding:0; font-size:20px; background:none }
 .liquor-heading-actions { display:flex; flex:none; align-items:center; gap:2px }
-.liquor-tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-top:12px }
-#liquorStock .liquor-tabs button[aria-pressed=true], #liquorStock [data-notify] { color:white; background:#183b53 }
+.liquor-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-top:7px; padding:3px; border-radius:12px; background:#edf0ed }
+#liquorStock .liquor-tabs button { min-height:34px; background:transparent }
+#liquorStock .liquor-tabs button[aria-pressed=true] { background:white; box-shadow:0 1px 5px #243b4721 }
 .liquor-category-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-left:5px; background:#c45b53; vertical-align:middle }
-.liquor-items { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-auto-rows:minmax(44px,auto); min-height:220px; align-content:start }
-.liquor-item { box-sizing:border-box; padding:4px 0; border-bottom:1px solid #e8eaeb; min-width:0 }
-.liquor-item-info { display:flex; align-items:center; gap:8px; min-width:0 }
-.liquor-item-info svg { width:17px; height:17px; flex:none; fill:none; stroke:#4c6576; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
-.liquor-item small { display:block; color:#506573; font-size:11px }
-.liquor-item small.seen { color:#267252 }
-#liquorStock .liquor-out { flex:none; padding:4px 8px; border-radius:7px; background:#f9e9e6; color:#9c3c33; font-size:11px; white-space:nowrap }
+.liquor-items { list-style:none; margin:6px 0 0; padding:0; overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
+.liquor-items > li:not(.liquor-item) { padding:12px 0 }
+.liquor-item { box-sizing:border-box; min-height:44px; padding:3px 0; border-bottom:1px solid #e0e5e1; min-width:0 }
+.liquor-item:last-child { border-bottom:0 }
+.liquor-item-info { min-width:0; overflow-wrap:anywhere; font-weight:650 }
+.liquor-item-actions { display:flex; align-items:center; gap:6px; flex:none }
+.liquor-receipt { width:19px; height:19px; fill:none; stroke:#596d75; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+.liquor-receipt.seen { stroke:#306451 }
+#liquorStock .liquor-out { min-height:36px; padding:4px 7px; border-radius:7px; background:#f5e8e3; color:#934c43; font-size:11px; white-space:nowrap }
 .liquor-item input { width:20px; height:20px; margin:4px 6px; accent-color:#183b53; cursor:pointer }
-.liquor-pagination { min-height:38px; margin:4px 0; color:#506573; font-size:12px }
-#liquorStock .liquor-pagination button { min-width:44px; min-height:44px }
-.liquor-footer { padding-top:8px; border-top:1px solid #e8eaeb }
-#liquorStock [data-notify] { flex:1 }
-#liquorStock [data-stock-status] { margin:8px 0 0; min-height:1.2em; color:#506573; font-size:12px }
+.liquor-pagination { justify-content:center; gap:12px; min-height:44px; margin:2px 0; color:#506573; font-size:12px; font-weight:650 }
+#liquorStock .liquor-pagination button { background:transparent; min-width:44px; min-height:44px; font-size:20px }
+#liquorStock .liquor-pagination button:hover:not(:disabled), #liquorStock :is([data-restock-all],[data-close]):hover:not(:disabled) { background:#edf1ed }
+.liquor-footer { padding-top:8px; border-top:1px solid #e0e5e1 }
+#liquorStock [data-notify] { flex:1; min-height:44px; color:white; background:#183b53 }
+#liquorStock [data-notify]:disabled { opacity:1; color:#596f77; background:#edf0ed }
+.liquor-selected { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+#liquorStock [data-stock-status] { margin:7px 0 0; color:#506573; font-size:12px; overflow-wrap:anywhere }
+#liquorStock [data-stock-status]:empty { display:none }
+.liquor-confirm { position:absolute; inset:0; display:grid; place-items:center; padding:12px; overflow:auto; background:#17394e38 }
+.liquor-confirm-card { width:min(270px,100%); padding:17px; border-radius:14px; background:#fcfbf7; box-shadow:0 8px 25px #17394e25 }
+.liquor-confirm-card p { margin:0 0 14px }
+.liquor-confirm-actions { display:flex; justify-content:flex-end; gap:8px }
+#liquorStock [data-stock-confirm-submit] { background:#2a6251; color:white }
+@media (max-height:420px) {
+ .liquor-card { overflow:auto }
+ .liquor-content { flex:none }
+}
 @media (max-width:380px) {
  .hub-header .header-tools { gap:0 }
  .liquor-card { padding-inline:12px }
