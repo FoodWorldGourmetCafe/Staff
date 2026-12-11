@@ -70,6 +70,11 @@ for(const file of ['index.html']){
  assert.equal(window.document.querySelector('[data-row="1"][data-col="9"]').textContent,'5-9');
  window.document.querySelector('[data-row="1"][data-col="9"]').click();
  assert.equal($('request').open,true);
+ assert.equal($('request-form').hidden,false);
+ assert.equal($('request-overtime').getAttribute('aria-pressed'),'true');
+ assert.equal($('actual-time-label').textContent,'Actual Finish Time');
+ $('request-late').click();
+ assert.equal($('actual-time-label').textContent,'Actual Start Time');
  $('request-overtime').click();
  $('actual-end').value='21:30';
  failRosterSave=true;
