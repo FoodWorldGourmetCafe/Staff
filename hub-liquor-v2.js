@@ -3,12 +3,13 @@
  const dialog = document.getElementById('liquorStock');
  const find = name => dialog.querySelector(`[data-${name}]`);
  const [list, tabs, pager, footer, status] = ['items', 'tabs', 'pagination', 'footer', 'stock-status'].map(find);
+ const [content, confirmation, cancelConfirm, submitConfirm] = ['stock-content', 'stock-confirm', 'stock-confirm-cancel', 'stock-confirm-submit'].map(find);
  const loadError = 'Stock could not be loaded. Please try again.';
  const pageSize = 5;
  const selected = new Set();
  try { sessionStorage.removeItem('staff-hub-liquor-code'); } catch {}
  let items = [], page = 0, category = 'Beer', manager = false, ready = false, busy = false;
- let sessionId, generation = 0, request = 0, pendingReport;
+ let sessionId, generation = 0, request = 0, pendingReport, pendingRestock;
 
  function position() {
    const bounds = button.getBoundingClientRect();
@@ -20,14 +21,19 @@
    dialog.style.setProperty('--liquor-arrow', `${center - left}px`);
  }
 
- function glass(beer) {
+ function receiptIcon(seen) {
    const ns = 'http://www.w3.org/2000/svg';
    const svg = document.createElementNS(ns, 'svg');
    svg.setAttribute('viewBox', '0 0 24 24');
-   svg.setAttribute('aria-hidden', 'true');
+   svg.setAttribute('role', 'img');
+   svg.setAttribute('aria-label', seen ? 'Seen by manager' : 'Manager notified');
+   svg.classList.add('liquor-receipt');
+   if (seen) svg.classList.add('seen');
+   const title = document.createElementNS(ns, 'title');
+   title.textContent = seen ? 'Seen by manager' : 'Manager notified';
    const path = document.createElementNS(ns, 'path');
-   path.setAttribute('d', beer ? 'M5 5h11v15H5zM16 7h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3M9 9v7m3-7v7' : 'M7 3h10l1 5a6 6 0 1 1-12 0zM6 9h12m-6 5v7m-4 0h8');
-   svg.append(path);
+   path.setAttribute('d', seen ? 'm2 12 4 4 8-9m-3 9 2 2 9-10' : 'm4 12 5 5 11-11');
+   svg.append(title, path);
    return svg;
  }
 
@@ -38,13 +44,6 @@
    info.className = 'liquor-item-info';
    const name = document.createElement('span');
    name.textContent = item.name;
-   if (!manager && item.notice) {
-     const receipt = document.createElement('small');
-     receipt.textContent = item.seen ? '✓✓ Seen by manager' : 'Manager notified';
-     receipt.classList.toggle('seen', item.seen);
-     name.append(receipt);
-   }
-   if (!manager) info.append(glass(item.category === 'Beer'));
    info.append(name);
    row.append(info);
    if (manager) return row;
@@ -55,8 +54,11 @@
      restore.textContent = 'Out of stock';
      restore.setAttribute('aria-label', `Restock ${item.name}`);
      restore.disabled = busy;
-     restore.onclick = () => restock([item]);
-     row.append(restore);
+     restore.onclick = () => restock([item], restore);
+     const right = document.createElement('div');
+     right.className = 'liquor-item-actions';
+     right.append(receiptIcon(item.seen), restore);
+     row.append(right);
    } else {
      const checkbox = document.createElement('input');
      checkbox.type = 'checkbox';
@@ -74,8 +76,11 @@
  }
 
  function updateFooter() {
-   find('selected').textContent = selected.size ? `${selected.size} selected` : '';
-   find('notify').disabled = busy || selected.size === 0;
+   const count = selected.size ? `${selected.size} selected` : '';
+   find('selected').textContent = count;
+   const notify = find('notify');
+   notify.textContent = count ? `Notify Manager · ${count}` : 'Notify Manager';
+   notify.disabled = busy || selected.size === 0;
  }
 
  function render() {
@@ -83,7 +88,8 @@
    const unread = shortages.some(item => !item.seen);
    button.classList.toggle('has-shortages', manager ? unread : shortages.length > 0);
    button.setAttribute('aria-label', shortages.length ? `Liquor Stock, ${shortages.length} out of stock` : 'Liquor Stock');
-   find('subtitle').textContent = manager ? `${shortages.length} out of stock` : 'Select items that are out of stock';
+   find('subtitle').hidden = !ready || !manager;
+   find('subtitle').textContent = manager ? `${shortages.length} out of stock` : '';
    tabs.hidden = !ready || manager;
    list.hidden = !ready;
    footer.hidden = !ready || manager;
@@ -105,7 +111,7 @@
      list.append(empty);
    }
    pager.hidden = !ready || pages === 1;
-   find('page-label').textContent = `Page ${page + 1} of ${pages}`;
+   find('page-label').textContent = `${page + 1} / ${pages}`;
    find('prev').disabled = page === 0;
    find('next').disabled = page === pages - 1;
    updateFooter();
@@ -153,15 +159,36 @@
    }
  }
 
- function restock(targets) {
-   if (!targets.length || busy || manager) return;
-   const prompt = targets.length === 1 ? `Confirm ${targets[0].name} is back in stock?` : `Confirm all ${targets.length} outstanding items are back in stock?`;
-   if (!window.confirm(prompt)) return;
-   const expected = Object.fromEntries(targets.map(item => [item.id, item.notice]));
+ function restock(targets, trigger) {
+   if (!targets.length || busy || manager || pendingRestock) return;
+   pendingRestock = {
+     expected: Object.fromEntries(targets.map(item => [item.id, item.notice])),
+     trigger
+   };
+   find('stock-confirm-message').textContent = targets.length === 1
+     ? `Mark ${targets[0].name} as restocked?`
+     : `Mark all ${targets.length} items as restocked?`;
+   confirmation.hidden = false;
+   content.inert = true;
+   cancelConfirm.focus({preventScroll:true});
+ }
+ function clearRestockConfirmation(restoreFocus = false) {
+   const trigger = pendingRestock?.trigger;
+   pendingRestock = undefined;
+   content.inert = false;
+   confirmation.hidden = true;
+   if (restoreFocus) (trigger?.isConnected && dialog.contains(trigger) ? trigger : find('close')).focus({preventScroll:true});
+ }
+ cancelConfirm.onclick = () => clearRestockConfirmation(true);
+ submitConfirm.onclick = () => {
+   const expected = pendingRestock?.expected;
+   clearRestockConfirmation();
+   if (!expected || manager || !dialog.open) return;
+   find('close').focus({preventScroll:true});
    change('hub_liquor_restock', {p_code: null, p_expected: expected}, count => {
      status.textContent = count ? `${count} ${count === 1 ? 'item' : 'items'} back in stock.` : 'These reports are no longer current.';
    });
- }
+ };
 
  find('notify').onclick = () => {
    if (!selected.size || busy || manager) return;
@@ -173,7 +200,7 @@
      status.textContent = count ? 'Manager notified.' : 'No new shortages to report.';
    });
  };
- find('restock-all').onclick = () => restock(items.filter(item => item.notice));
+ find('restock-all').onclick = event => restock(items.filter(item => item.notice), event.currentTarget);
  find('mark-seen').onclick = () => {
    const notices = [...new Set(items.filter(item => !item.seen).map(item => item.notice))];
    change('hub_liquor_mark_seen', {p_notices: notices}, () => {
@@ -203,13 +230,20 @@
  button.onclick = () => {
    position();
    dialog.showModal();
+   dialog.querySelector('h2').focus({preventScroll:true});
    button.setAttribute('aria-expanded', 'true');
    if (!ready) status.textContent = 'Loading stock…';
    if (!busy) refresh();
  };
  find('close').onclick = () => dialog.close();
  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+ dialog.addEventListener('cancel', event => {
+   if (!pendingRestock) return;
+   event.preventDefault();
+   clearRestockConfirmation(true);
+ });
  dialog.addEventListener('close', () => {
+   clearRestockConfirmation();
    clearTouchInput();
    button.setAttribute('aria-expanded', 'false');
    button.focus();
@@ -226,6 +260,7 @@
    if (next === sessionId) return;
    sessionId = next;
    generation += 1;
+   clearRestockConfirmation();
    items = [];
    manager = ready = busy = false;
    selected.clear();
