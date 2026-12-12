@@ -57,7 +57,17 @@
      restore.onclick = () => restock([item], restore);
      const right = document.createElement('div');
      right.className = 'liquor-item-actions';
-     right.append(receiptIcon(item.seen), restore);
+     const receipt = receiptIcon(item.seen);
+     if (item.seen) {
+       const caption = document.createElement('small');
+       caption.className = 'liquor-seen-caption';
+       receipt.setAttribute('aria-hidden', 'true');
+       caption.append(receipt, 'Seen by manager');
+       info.append(caption);
+     } else {
+       right.append(receipt);
+     }
+     right.append(restore);
      row.append(right);
    } else {
      const checkbox = document.createElement('input');

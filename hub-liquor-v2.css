@@ -52,6 +52,8 @@
 .liquor-item-actions { display:flex; align-items:center; gap:6px; flex:none }
 .liquor-receipt { width:19px; height:19px; fill:none; stroke:#596d75; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 .liquor-receipt.seen { stroke:#306451 }
+.liquor-seen-caption { display:flex; align-items:center; gap:3px; color:#306451; font-size:11px; line-height:15px; font-weight:500 }
+.liquor-seen-caption .liquor-receipt { flex:none; width:16px; height:15px }
 #liquorStock .liquor-out { min-height:36px; padding:4px 7px; border-radius:7px; background:#f5e8e3; color:#934c43; font-size:11px; white-space:nowrap }
 .liquor-item { position:relative }
 .liquor-item:has(> input) { padding-right:48px }
