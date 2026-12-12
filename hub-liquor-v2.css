@@ -44,7 +44,7 @@
 #liquorStock .liquor-tabs button { min-height:34px; background:transparent }
 #liquorStock .liquor-tabs button[aria-pressed=true] { background:white; box-shadow:0 1px 5px #243b4721 }
 .liquor-category-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-left:5px; background:#c45b53; vertical-align:middle }
-.liquor-items { list-style:none; margin:6px 0 0; padding:0; overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
+.liquor-items { height:220px; flex:0 1 auto; list-style:none; margin:6px 0 0; padding:0; overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
 .liquor-items > li:not(.liquor-item) { padding:12px 0 }
 .liquor-item { box-sizing:border-box; min-height:44px; padding:3px 0; border-bottom:1px solid #e0e5e1; min-width:0 }
 .liquor-item:last-child { border-bottom:0 }
@@ -54,6 +54,7 @@
 .liquor-receipt.seen { stroke:#306451 }
 #liquorStock .liquor-out { min-height:36px; padding:4px 7px; border-radius:7px; background:#f5e8e3; color:#934c43; font-size:11px; white-space:nowrap }
 .liquor-item input { width:20px; height:20px; margin:4px 6px; accent-color:#183b53; cursor:pointer }
+.liquor-pagination.is-single-page { visibility:hidden }
 .liquor-pagination { justify-content:center; gap:12px; min-height:44px; margin:2px 0; color:#506573; font-size:12px; font-weight:650 }
 #liquorStock .liquor-pagination button { background:transparent; min-width:44px; min-height:44px; font-size:20px }
 #liquorStock .liquor-pagination button:hover:not(:disabled), #liquorStock [data-close]:hover:not(:disabled) { background:#edf1ed }
@@ -70,8 +71,8 @@
 .liquor-confirm-actions { display:flex; justify-content:flex-end; gap:8px }
 #liquorStock [data-stock-confirm-submit] { background:#2a6251; color:white }
 @media (max-height:420px) {
- .liquor-card { overflow:auto }
- .liquor-content { flex:none }
+ .liquor-content { overflow-y:auto }
+ .liquor-items { min-height:44px }
 }
 @media (max-width:380px) {
  .hub-header .header-tools { gap:0 }

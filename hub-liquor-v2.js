@@ -110,7 +110,8 @@
      empty.textContent = 'All items in stock.';
      list.append(empty);
    }
-   pager.hidden = !ready || pages === 1;
+   pager.hidden = !ready;
+   pager.classList.toggle('is-single-page', pages === 1);
    find('page-label').textContent = `${page + 1} / ${pages}`;
    find('prev').disabled = page === 0;
    find('next').disabled = page === pages - 1;
@@ -208,15 +209,25 @@
      document.dispatchEvent(new Event('hub-liquor-seen'));
    });
  };
+ let listFade;
+ function navigate(nextCategory, nextPage) {
+   if (category === nextCategory && page === nextPage) return;
+   category = nextCategory;
+   page = nextPage;
+   render();
+   list.scrollTop = 0;
+   listFade?.cancel();
+   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+     listFade = list.animate([{opacity:0.8}, {opacity:1}], {duration:150, easing:'ease-out'});
+   }
+ }
  tabs.onclick = event => {
    const tab = event.target.closest('[data-category]');
    if (!tab) return;
-   category = tab.dataset.category;
-   page = 0;
-   render();
+   navigate(tab.dataset.category, 0);
  };
- find('prev').onclick = () => { page -= 1; render(); };
- find('next').onclick = () => { page += 1; render(); };
+ find('prev').onclick = () => navigate(category, page - 1);
+ find('next').onclick = () => navigate(category, page + 1);
  function trackPointer(event) {
    dialog.toggleAttribute('data-touch-input', event.pointerType === 'touch');
  }

@@ -405,7 +405,7 @@ body{background:#F5F4EF;color:var(--text);font:16px/1.45 'Segoe UI',Arial,sans-s
 #adminLogin #adminLoginBtn:hover:not(:disabled) { background:#244d60 }
 #adminLogin #adminLoginBtn:disabled { opacity:.65; cursor:wait }
 #adminLoginMsg { margin:4px 0 0; overflow-wrap:anywhere }
-</style><link rel="stylesheet" href="hub-notifications.css?v=announcement-keyboard5"><link rel="stylesheet" href="hub-liquor-v2.css?v=stock-compact3"></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="liquorStock" aria-labelledby="liquorTitle">
+</style><link rel="stylesheet" href="hub-notifications.css?v=announcement-keyboard5"><link rel="stylesheet" href="hub-liquor-v2.css?v=stock-stable1"></head><body class="roster-visible"><div class="ios-status-bar-surface" aria-hidden="true"></div><dialog id="liquorStock" aria-labelledby="liquorTitle">
  <div class="liquor-card">
  <div class="liquor-content" data-stock-content>
   <div class="liquor-heading">
@@ -1149,7 +1149,7 @@ if(new URLSearchParams(location.search).has('checkSize')){
  function measure(){const row=frame.contentDocument?.querySelector('tr[data-staff-row]');output.textContent='Roster · '+(row?row.querySelector('[data-highlight-row]').textContent.trim()+' · '+Math.round(row.getBoundingClientRect().height)+' CSS px':'Loading…');}
  frame.addEventListener('load',measure);window.addEventListener('resize',measure);setInterval(measure,1000);measure();
 }
-</script><script src="hub-notifications-v1.js?v=announcement-notices6"></script><script src="hub-liquor-v2.js?v=stock-compact2"></script></body></html>
+</script><script src="hub-notifications-v1.js?v=announcement-notices6"></script><script src="hub-liquor-v2.js?v=stock-stable1"></script></body></html>
 
 
 
