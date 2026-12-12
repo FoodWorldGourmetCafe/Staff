@@ -46,7 +46,7 @@
 .liquor-category-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-left:5px; background:#c45b53; vertical-align:middle }
 .liquor-items { height:220px; flex:0 1 auto; list-style:none; margin:6px 0 0; padding:0; overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
 .liquor-items > li:not(.liquor-item) { padding:12px 0 }
-.liquor-item { box-sizing:border-box; min-height:44px; padding:3px 0; border-bottom:1px solid #e0e5e1; min-width:0 }
+.liquor-item { margin:0; box-sizing:border-box; min-height:44px; padding:3px 0; border-bottom:1px solid #e0e5e1; min-width:0 }
 .liquor-item:last-child { border-bottom:0 }
 .liquor-item-info { min-width:0; overflow-wrap:anywhere; font-weight:650 }
 .liquor-item-actions { display:flex; align-items:center; gap:6px; flex:none }
