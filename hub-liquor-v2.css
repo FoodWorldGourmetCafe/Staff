@@ -53,7 +53,30 @@
 .liquor-receipt { width:19px; height:19px; fill:none; stroke:#596d75; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 .liquor-receipt.seen { stroke:#306451 }
 #liquorStock .liquor-out { min-height:36px; padding:4px 7px; border-radius:7px; background:#f5e8e3; color:#934c43; font-size:11px; white-space:nowrap }
-.liquor-item input { width:20px; height:20px; margin:4px 6px; accent-color:#183b53; cursor:pointer }
+.liquor-item { position:relative }
+.liquor-item:has(> input) { padding-right:48px }
+.liquor-item input[type=checkbox] {
+ appearance:none; position:absolute; right:0; top:50%; transform:translateY(-50%);
+ width:44px; height:44px; margin:0; padding:0; border:0; background:transparent;
+ display:grid; place-items:center; color:#183b53; cursor:pointer;
+}
+.liquor-item input[type=checkbox]::before {
+ content:''; box-sizing:border-box; grid-area:1/1; width:22px; height:22px;
+ border:1.5px solid #71848c; border-radius:50%;
+}
+.liquor-item input[type=checkbox]:checked::before { background:currentColor; border-color:currentColor }
+.liquor-item input[type=checkbox]:checked::after {
+ content:''; grid-area:1/1; width:5px; height:10px; box-sizing:content-box;
+ border:solid white; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg);
+}
+.liquor-item input[type=checkbox]:disabled { opacity:.55; cursor:default }
+#liquorStock .liquor-item input:focus-visible { outline:none }
+.liquor-item input:focus-visible::before { outline:2px solid #366080; outline-offset:3px }
+@media (forced-colors:active) {
+ .liquor-item input[type=checkbox]::before { border-color:ButtonText }
+ .liquor-item input[type=checkbox]:checked::before { forced-color-adjust:none; background:Highlight; border-color:Highlight }
+ .liquor-item input[type=checkbox]:checked::after { forced-color-adjust:none; border-color:HighlightText }
+}
 .liquor-pagination.is-single-page { visibility:hidden }
 .liquor-pagination { justify-content:center; gap:12px; min-height:44px; margin:2px 0; color:#506573; font-size:12px; font-weight:650 }
 #liquorStock .liquor-pagination button { background:transparent; min-width:44px; min-height:44px; font-size:20px }
