@@ -127,6 +127,11 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices form .announcement-schedule input::-webkit-date-and-time-value {
  margin:0; text-align:center;
 }
+@supports (-webkit-touch-callout: none) {
+ #hubNotices form .announcement-schedule input::-webkit-date-and-time-value {
+  transform:translateY(2.5px);
+ }
+}
 #hubNotices form :is(input[type="date"],input[type="time"])::-webkit-calendar-picker-indicator {
  display:none;
 }
