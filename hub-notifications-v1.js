@@ -589,6 +589,11 @@
  find('back').onclick=closeEditor;
  find('retry').onclick=()=>refreshSoon(0);
  form.addEventListener('input',updatePublishButton);
+ form.addEventListener('click',event=>{
+   const field=event.target;
+   if (!field.matches('input[type="date"],input[type="time"]') || !field.showPicker) return;
+   try { field.showPicker(); } catch { /* Keep native field interaction when the picker API is unavailable. */ }
+ });
  form.addEventListener('focusin',()=>{
    cancelAnimationFrame(focusPositionFrame);
    focusPositionFrame=requestAnimationFrame(position);
