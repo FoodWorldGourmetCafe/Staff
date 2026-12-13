@@ -82,6 +82,11 @@ html:has(#hubNotices[open]) { overflow:hidden }
 .announcement-metric-label { display:flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap }
 #hubNotices .announcement-metric-label svg { width:16px; height:16px; color:#476b78; stroke-width:1.65 }
 #hubNotices form .announcement-counts label { color:#294d59; font-size:13px; font-weight:650 }
+#hubNotices form .announcement-counts .announcement-metric-label {
+ justify-content:flex-start;
+ /* The icon paths start about 1.5px inside their SVG boxes. */
+ padding-inline-start:calc(var(--announcement-field-radius) - 1.5px);
+}
 #hubNotices form .announcement-counts input,.announcement-detail-body dd { text-align:center }
 #hubNotices .announcement-counts input[type="number"] { appearance:textfield }
 #hubNotices .announcement-counts input::-webkit-inner-spin-button,
@@ -95,7 +100,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices:has([data-compose]:not([hidden])) .notice-heading h2:focus { outline:none }
 #hubNotices:has([data-compose]:not([hidden])) [data-back] { min-width:36px; background:#eaf2f5 }
 #hubNotices:has([data-compose]:not([hidden])) .notice-scroll { padding:0 18px }
-#hubNotices form { display:grid; gap:12px; padding:0 0 10px }
+#hubNotices form { --announcement-field-radius:10px; display:grid; gap:12px; padding:0 0 10px }
 #hubNotices[data-keyboard] { max-height:var(--notice-room) }
 #hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-heading { padding-block:7px 4px }
 #hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-footer { padding-block:4px 8px }
@@ -113,7 +118,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices form label { display:grid; gap:4px; min-width:0; color:#345665; font-size:13px; font-weight:600 }
 #hubNotices form :is(input,textarea) {
  box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:8px 10px;
- border:1px solid #dce6ea; border-radius:10px; background:#fff; color:#173643; font:16px system-ui,sans-serif;
+ border:1px solid #dce6ea; border-radius:var(--announcement-field-radius); background:#fff; color:#173643; font:16px system-ui,sans-serif;
 }
 #hubNotices form .announcement-schedule label { color:#345665 }
 #hubNotices form .announcement-schedule label > span { padding-inline-start:6px }
