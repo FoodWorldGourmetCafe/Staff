@@ -30,6 +30,10 @@ for(const file of ['index.html']){
  assert.equal($('transfer-history'),null);
  window.document.querySelector('[data-row="0"][data-col="3"]').click();assert.equal($('service-request').open,true);assert.equal(state.cells[0][3],'59');
  await $('service-form').onsubmit({preventDefault(){}});assert.equal(submitted.p_request.kind,'withdraw');assert.equal(state.cells[0][3],'59');assert.equal($('service-request').open,false);
+ window.document.querySelector('[data-row="0"][data-col="3"]').click();
+ assert.equal($('service-status').textContent,'Awaiting Approval');assert.equal($('service-submit').disabled,true);
+ await $('service-form').onsubmit({preventDefault(){}});assert.equal(state.serviceRequests.length,1);
+ $('service-request').close();await tick();
  session={user:{id:'owner'}};callback('SIGNED_IN',session);await tick();await tick();assert.equal($('admin-mode').getAttribute('aria-pressed'),'true');assert.equal($('approvals-open').textContent,'Pending · 1');
  assert.equal($('staff-management-menu').hidden,false);assert.equal($('roster-more'),null);
  const staffToggle=$('staff-management-toggle'),staffActions=$('staff-action-panel');
@@ -69,6 +73,10 @@ for(const file of ['index.html']){
  session=null;callback('SIGNED_OUT',null);await tick();assert.equal($('staff-mode').getAttribute('aria-pressed'),'true');
  state.cells[1][3]='59';await window.testLoad();
  const bathroom=window.document.querySelector('[data-cleaning-request="1"]');bathroom.click();assert.equal($('service-request').open,true);$('service-cleaner').value='1';await $('service-form').onsubmit({preventDefault(){}});assert.equal(submitted.p_request.kind,'cleaning');assert.deepEqual(submitted.p_request.actual,[1]);
+ window.document.querySelector('[data-cleaning-request="1"]').click();
+ assert.equal($('service-status').textContent,'Awaiting Approval');assert.equal($('service-cleaner').value,'1');assert.equal($('service-submit').disabled,true);
+ await $('service-form').onsubmit({preventDefault(){}});assert.equal(state.serviceRequests.filter(q=>q.kind==='cleaning').length,1);
+ $('service-request').close();await tick();
  assert.equal(window.document.querySelector('.roster-instructions'),null);assert.equal(window.document.querySelectorAll('aside.owner').length,0);
  assert.equal($('request-leave'),null);
  $('approvals').close();$('staff-mode').click();
