@@ -19,7 +19,7 @@ try {
  await db.exec(`
   create role anon;
   create role authenticated;
-  create role service_role;
+  create role service_role bypassrls;
   create schema auth;
   create function auth.uid() returns uuid language sql stable
    as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
@@ -28,6 +28,7 @@ try {
   create function cron.schedule(text,text,text) returns int language sql as $$ select 1 $$;
   create publication supabase_realtime;
   create table public.admin_users(user_id uuid primary key);
+  grant select on public.admin_users to service_role;
   insert into public.admin_users values ('${admin}'),('${otherAdmin}');
   create function public.staff_hub_is_admin() returns boolean language sql stable security definer set search_path=''
    as $$ select exists(select 1 from public.admin_users where user_id=auth.uid()) $$;
@@ -41,7 +42,7 @@ try {
   grant insert,update,select on public.staff_hub_weeks to anon,authenticated;
  `);
  for(const file of fs.readdirSync('supabase/migrations').filter(name =>
-   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears)|(?:hide|purge)_expired_tour_activity)\.sql$/.test(name)).sort()){
+   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears)|(?:hide|purge)_expired_tour_activity|app_badges)\.sql$/.test(name)).sort()){
    await db.exec(fs.readFileSync(`supabase/migrations/${file}`,'utf8')
      .replace(/^create extension if not exists (?:pg_net|pg_cron);\r?\n/gm,''));
  }
@@ -76,6 +77,8 @@ try {
  assert.equal((await snapshot()).notices.length,0);
  await as('anon');
  let staff=await snapshot();
+ assert(Number.isSafeInteger(staff.badge_at));
+ await assert.rejects(scalar('public.hub_push_badge_snapshot($1)',['https://example.test/staff-one']),{code:'42501'});
  assert.deepEqual(staff.notices.map(item=>item.kind),['announcement_new','announcement_updated','announcement_new']);
  assert.match(staff.notices[2].message,/Tour Group · 12 Dec, 12:00 pm\n25 guests \+ 3 drivers · 28 meals/);
  assert.equal(staff.announcements.length,2);
@@ -100,6 +103,14 @@ try {
  assert.equal((await snapshot()).notices.length,3);
 
  await as('service_role');
+ const staffBadge=await scalar('public.hub_push_badge_snapshot($1)',['https://example.test/staff-one']);
+ assert.equal(staffBadge.adminId,null);
+ assert(!staffBadge.ordinary.includes(String(staff.notices[2].id)));
+ assert(staffBadge.ordinary.includes(String(staff.notices[1].id)));
+ const managerBadge=await scalar('public.hub_push_badge_snapshot($1)',['https://example.test/admin']);
+ assert.equal(managerBadge.adminId,admin);
+ assert.deepEqual(new Set(managerBadge.ordinary),new Set(manager.notices.map(item=>String(item.id))));
+ assert.equal(await scalar('public.hub_push_badge_snapshot($1)',['https://example.test/unknown']),null);
  const {rows:jobs}=await db.query('select * from public.hub_claim_push()');
  assert.equal(jobs.filter(item=>item.kind.startsWith('announcement_')).length,6);
  assert(jobs.filter(item=>item.kind.startsWith('announcement_')).every(item=>item.endpoint.includes('staff-')&&item.announcement_id));
