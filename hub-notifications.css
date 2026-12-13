@@ -88,53 +88,60 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices .announcement-counts input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0 }
 #hubNotices .announcement-detail-body .announcement-metric-label { color:#294d59 }
 #hubNotices:has([data-compose]:not([hidden])) {
- width:min(400px,calc(100vw - 16px)); border-radius:26px; background:#f9f8f3; color:#202322;
+ width:min(400px,calc(100vw - 16px)); border-radius:20px; background:#fbfcfc; color:#173643;
 }
-#hubNotices:has([data-compose]:not([hidden])) .notice-heading { padding:16px 19px 8px 16px; justify-content:flex-start; gap:5px }
-#hubNotices:has([data-compose]:not([hidden])) .notice-heading h2 { font-size:clamp(21px,5.5vw,24px) }
-#hubNotices:has([data-compose]:not([hidden])) [data-back] { min-width:30px }
+#hubNotices:has([data-compose]:not([hidden])) .notice-heading { padding:13px 18px 9px; justify-content:flex-start; gap:8px }
+#hubNotices:has([data-compose]:not([hidden])) .notice-heading h2 { font-size:21px }
+#hubNotices:has([data-compose]:not([hidden])) .notice-heading h2:focus { outline:none }
+#hubNotices:has([data-compose]:not([hidden])) [data-back] { min-width:36px; background:#eaf2f5 }
 #hubNotices:has([data-compose]:not([hidden])) .notice-scroll { padding:0 18px }
-#hubNotices form { display:grid; gap:11px; padding:0 1px 12px }
+#hubNotices form { display:grid; gap:12px; padding:0 0 10px }
 #hubNotices[data-keyboard] { max-height:var(--notice-room) }
 #hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-heading { padding-block:7px 4px }
 #hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-footer { padding-block:4px 8px }
 #hubNotices[data-keyboard] .announcement-types { position:static }
 
 #hubNotices .announcement-types {
- position:sticky; top:0; z-index:1; padding:2px 0 7px; margin:0; background:#f9f8f3;
+ position:sticky; top:0; z-index:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+ padding:3px; margin:0; border-radius:12px; background:#eaf2f5;
 }
-#hubNotices [data-kind] { min-height:31px; padding:6px 17px; color:#5f655f; font-size:14px }
-#hubNotices [data-kind][aria-pressed="true"] { color:#202322; background:#efefec }
+#hubNotices [data-kind] { min-height:36px; padding:6px 8px; border-radius:9px; font-size:13px }
+#hubNotices [data-kind][aria-pressed="true"] {
+ color:#123a4e; background:#fff; box-shadow:0 1px 3px #17364321;
+}
 #hubNotices fieldset { display:grid; gap:11px; min-width:0; margin:0; padding:0; border:0 }
-#hubNotices form label { display:grid; gap:5px; min-width:0; color:#656b65; font-size:14px; font-weight:550 }
+#hubNotices form label { display:grid; gap:4px; min-width:0; color:#345665; font-size:13px; font-weight:600 }
 #hubNotices form :is(input,textarea) {
- box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:8px 14px;
- border:1px solid #dfe1d8; border-radius:999px; background:transparent; color:#202322; font:16px system-ui,sans-serif;
+ box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:8px 10px;
+ border:1px solid #dce6ea; border-radius:10px; background:#fff; color:#173643; font:16px system-ui,sans-serif;
 }
-#hubNotices form .announcement-schedule label { color:#284550; font-size:15px; font-weight:650 }
-#hubNotices form .announcement-schedule label > span { padding-inline-start:10px }
+#hubNotices form .announcement-schedule label { color:#345665 }
+#hubNotices form .announcement-schedule label > span { padding-inline-start:6px }
 #hubNotices form .announcement-schedule input {
  /* iOS can add padding outside the assigned width on native date/time inputs. */
  -webkit-appearance:none; appearance:none; display:block;
- width:100%; min-width:0; max-width:100%; min-height:48px; padding-inline:0;
- border-color:#c5d5d6; background:#f0f4f1; color:#173643;
- font-size:18px; font-weight:650; font-variant-numeric:tabular-nums; text-align:center;
+ width:100%; min-width:0; max-width:100%; padding-inline:0;
+ background:#f2f6f8; color:#173643;
+ font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; text-align:center;
 }
 #hubNotices form .announcement-schedule input::-webkit-date-and-time-value {
  margin:0; text-align:center;
 }
-#hubNotices form textarea { resize:vertical; min-height:76px; border-radius:14px }
+#hubNotices form :is(input[type="date"],input[type="time"])::-webkit-calendar-picker-indicator {
+ display:none;
+}
+#hubNotices form :is(input[type="date"],input[type="time"]) { cursor:pointer }
+#hubNotices form textarea { resize:vertical; min-height:72px }
 .notice-footer { display:block; text-align:left; color:var(--notice-muted); border-top:1px solid var(--notice-line); padding:5px 14px 6px; flex:none }
-#hubNotices:has([data-compose]:not([hidden])) .notice-footer { padding:8px 18px 15px; border-top:0 }
-#hubNotices [data-publish] { width:100%; min-height:44px; font-size:14px }
-#hubNotices [data-publish]:disabled { background:#eeede9; color:#686d67; opacity:1 }
+#hubNotices:has([data-compose]:not([hidden])) .notice-footer { padding:9px 18px 14px; border-top:1px solid #e6edef }
+#hubNotices [data-publish] { width:100%; min-height:44px; border-radius:10px; font-size:14px }
+#hubNotices [data-publish]:disabled { background:#eaf0f2; color:#596c75; opacity:1 }
 .notice-footer p,.notice-toast,#hubNotices [data-form-error] { display:block; margin:2px 4px; font-size:12px; overflow-wrap:anywhere }
 .notice-footer :is([data-toast],[data-push-status]):empty,#hubNotices [data-form-error]:empty { display:none }
 @media(max-width:360px) {
- #hubNotices:has([data-compose]:not([hidden])) .notice-scroll { padding-inline:13px }
+ #hubNotices:has([data-compose]:not([hidden])) :is(.notice-heading,.notice-scroll,.notice-footer) { padding-inline:13px }
  #hubNotices .announcement-form-grid { gap:8px }
  #hubNotices .announcement-counts input { padding-inline:8px }
- #hubNotices form .announcement-schedule input { font-size:16px }
 }
 @media(prefers-reduced-motion:reduce) {
  #hubNotices,#hubNotices::backdrop,#hubNotices * { animation:none!important; transition:none!important }
