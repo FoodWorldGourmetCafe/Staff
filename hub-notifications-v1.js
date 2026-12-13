@@ -33,7 +33,7 @@
  const announcementKey = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  const expanded = new Set(), stockSeen = new Set(), scrollByTab = {};
  let identity, generation = 0, admin = false, loaded = false, notices = [], announcements = [];
- let badgeSnapshotAt=0;
+ let badgeSnapshotAt=0, badgeRevision=0;
  let announcementsDirty = false;
  let readIds = new Set(), legacySeen = 0, activeTab = 'notices', compose, deletion, mutationBusy = false;
  let channel, refreshTimer, expiryTimer, running, requestedAgain = false, closingTimer, toastTimer;
@@ -70,13 +70,22 @@
      return true;
    });
  }
+ async function setWindowBadge(count) {
+   try {
+     if (!count && navigator.clearAppBadge) await navigator.clearAppBadge();
+     else if (navigator.setAppBadge) await navigator.setAppBadge(count);
+     else return false;
+     return true;
+   } catch {
+     return false;
+   }
+ }
  function syncAppBadge(count, data) {
    const version=generation;
-   worker.then(async reg=>{
-     if (version!==generation) return;
-     if (reg?.active) reg.active.postMessage({type:'notification-badge',...data});
-     else if (!count && navigator.clearAppBadge) await navigator.clearAppBadge();
-     else await navigator.setAppBadge?.(count);
+   const revision=++badgeRevision;
+   Promise.all([setWindowBadge(count),worker]).then(([windowApplied,reg])=>{
+     if (version!==generation || revision!==badgeRevision) return;
+     reg?.active?.postMessage({type:'notification-badge',...data,windowApplied});
    }).catch(()=>{});
  }
  function updateBell() {

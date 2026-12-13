@@ -64,5 +64,12 @@ function makeWorker(){
  assert.equal(badge(),1,'push for another administrator does not change the badge');
  await worker.foreground(41,['8'],{scope:'manager-one',adminId:'manager-one',legacy:8,stock:['9'],stockSeen:['9']});
  assert.equal(badge(),0,'reading the inventory notice clears the badge');
+ const foregroundWindow=makeWorker();
+ await foregroundWindow.foreground(10,['1','2'],{read:['1'],windowApplied:true});
+ assert.deepEqual(foregroundWindow.observed.badges,[],'the worker leaves the foreground count set by the app window alone');
+ await foregroundWindow.push(20,['1','2','3']);
+ assert.equal(foregroundWindow.observed.badges.at(-1),2,'the worker retains the window read state for background pushes');
+ await foregroundWindow.foreground(15,['1','2'],{read:['1','2'],windowApplied:true});
+ assert.equal(foregroundWindow.observed.badges.at(-1),1,'the worker restores a push newer than the window snapshot');
  console.log('App badge passed: read tracking, background push, duplicate retries, ordering, audience and clear.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -30,15 +30,15 @@ function badgeSnapshot(value) {
 async function readBadge(store) {
   return await (await store.match(badgeKey))?.json() || null;
 }
-async function writeBadge(store,state) {
+async function writeBadge(store,state,apply=true) {
   await store.put(badgeKey,new Response(JSON.stringify(state)));
-  await showBadge(state);
+  if(apply) await showBadge(state);
 }
 async function foregroundBadge(data) {
   const store=await caches.open(settingsName);
   if(data.reset){
     await store.put(badgeKey,new Response(JSON.stringify({reset:true})));
-    await showBadge({read:[],stockSeen:[]});
+    if(!data.windowApplied) await showBadge({read:[],stockSeen:[]});
     return;
   }
   const snapshot=badgeSnapshot(data.snapshot);
@@ -47,11 +47,12 @@ async function foregroundBadge(data) {
   const sameScope=previous?.adminId===adminId&&(!previous.scope||previous.scope===data.scope);
   const read=ids([...(sameScope?previous.read:[]),...ids(data.read)]);
   const stockSeen=ids([...(sameScope?previous.stockSeen:[]),...ids(data.stockSeen)]);
+  const newerSnapshot=sameScope&&previous.snapshot?.at>snapshot.at;
   await writeBadge(store,{
     scope:data.scope,adminId,read,stockSeen,
     legacy:Math.max(sameScope?previous.legacy:0,Number(data.legacy)||0),
-    snapshot:sameScope&&previous.snapshot?.at>snapshot.at?previous.snapshot:snapshot
-  });
+    snapshot:newerSnapshot?previous.snapshot:snapshot
+  },!data.windowApplied||newerSnapshot);
 }
 async function backgroundBadge(value) {
   const snapshot=badgeSnapshot(value);
