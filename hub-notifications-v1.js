@@ -33,6 +33,7 @@
  const announcementKey = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  const expanded = new Set(), stockSeen = new Set(), scrollByTab = {};
  let identity, generation = 0, admin = false, loaded = false, notices = [], announcements = [];
+ let badgeSnapshotAt=0;
  let announcementsDirty = false;
  let readIds = new Set(), legacySeen = 0, activeTab = 'notices', compose, deletion, mutationBusy = false;
  let channel, refreshTimer, expiryTimer, running, requestedAgain = false, closingTimer, toastTimer;
@@ -69,11 +70,30 @@
      return true;
    });
  }
+ function syncAppBadge(count, data) {
+   const version=generation;
+   worker.then(async reg=>{
+     if (version!==generation) return;
+     if (reg?.active) reg.active.postMessage({type:'notification-badge',...data});
+     else if (!count && navigator.clearAppBadge) await navigator.clearAppBadge();
+     else await navigator.setAppBadge?.(count);
+   }).catch(()=>{});
+ }
  function updateBell() {
-   const count = loaded ? visibleNotices().filter(unread).length : 0;
+   const visible=loaded?visibleNotices():[];
+   const count=visible.filter(unread).length;
    bell.dataset.unread = count > 99 ? '99+' : String(count);
    bell.classList.toggle('has-unread',count > 0);
    bell.setAttribute('aria-label',count ? `Notifications, ${count} unread` : 'Notifications');
+   if(loaded)syncAppBadge(count,{
+     scope:seenKey(),adminId:admin?identity:null,legacy:legacySeen,
+     read:[...readIds].slice(-100),stockSeen:[...stockSeen].slice(-100),
+     snapshot:{
+       at:badgeSnapshotAt,
+       ordinary:visible.filter(item=>item.kind!=='liquor_stock').map(item=>item.id),
+       stock:visible.filter(item=>item.kind==='liquor_stock'&&!item.stock_seen_at).map(item=>item.id)
+     }
+   });
  }
  function markRead(item,button) {
    if (item.kind !== 'liquor_stock') {
@@ -246,6 +266,7 @@
    const next=deadlines.reduce((earliest,deadline)=>deadline>now?Math.min(earliest,deadline):earliest,Infinity);
    if (Number.isFinite(next)) expiryTimer = setTimeout(()=>{
      renderNotices(); updateBell(); renderAnnouncements();
+     refreshSoon(0);
    },Math.min(2147483647,next-now+25));
  }
  function setTab(tab) {
@@ -340,6 +361,7 @@
        syncPushRole();
      }
      loaded = true;
+     badgeSnapshotAt=Number(data.badge_at)||Date.now();
      notices = data.notices;
      announcements = data.announcements;
      if (noticesChanged) renderNotices();
@@ -368,8 +390,10 @@
  }
  function changeSession(next) {
    if (next===identity) return;
+   const changedIdentity=identity!==undefined;
    identity=next;
    const version=++generation;
+   if(changedIdentity)syncAppBadge(0,{reset:true});
    if (channel) { db.removeChannel(channel); channel=undefined; }
    if (compose) closeEditor();
    loaded=admin=false; notices=[]; announcements=[]; expanded.clear(); stockSeen.clear(); deletion=undefined;
@@ -684,6 +708,7 @@
      if (event.data?.type==='open-liquor-notice') openNotices();
      if (event.data?.type==='open-announcement') openNotices({id:event.data.id,cancelled:event.data.cancelled,noticeId:event.data.noticeId});
    });
+   navigator.serviceWorker.addEventListener('controllerchange',updateBell);
  }
  push.onclick=async()=>{
    if (pushBusy) return;
