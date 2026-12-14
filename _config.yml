@@ -1,0 +1,10 @@
+# GitHub Pages serves the app and its assets. Keep development files in Git only.
+exclude:
+  - "node_modules"
+  - "supabase"
+  - "*.sql"
+  - "*.mjs"
+  - "*.cjs"
+  - "*.md"
+  - "package.json"
+  - "pnpm-lock.yaml"
