@@ -996,7 +996,7 @@ setAdminState();
   const clock=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const list=document.getElementById('shift-staff');
   const status=document.getElementById('shift-status');
-  let currentKey='',state=null,hasData=false,loading=false,lastFetch=0,offline=false; let upcomingState=null,upcomingHasData=false,upcomingOffline=false;
+  let currentKey='',state=null,hasData=false,loading=false,offline=false; let upcomingState=null,upcomingHasData=false,upcomingOffline=false;
   function moment(now=new Date()){
     const p=Object.fromEntries(clock.formatToParts(now).map(x=>[x.type,x.value]));
     const day=`${p.year}-${p.month}-${p.day}`,d=new Date(day+'T12:00:00Z'),weekday=(d.getUTCDay()+6)%7;
@@ -1082,12 +1082,21 @@ setAdminState();
       if(saved&&Object.hasOwn(saved,currentKey)){state=saved[currentKey];hasData=true;offline=true;} const d=new Date(currentKey+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7);const nextKey=d.toISOString().slice(0,10); if(saved&&Object.hasOwn(saved,nextKey)){upcomingState=saved[nextKey];upcomingHasData=true;upcomingOffline=true;}
     }catch{}
   }
+  let pendingRefresh=false;
   async function refresh(force=false){
     const now=moment();
-    if(now.week!==currentKey){currentKey=now.week;state=null;hasData=false;upcomingState=null;upcomingHasData=false;lastFetch=0;cache();}
+    if(now.week!==currentKey){
+      currentKey=now.week;
+      state=upcomingState=null;
+      hasData=upcomingHasData=false;
+      offline=upcomingOffline=false;
+      cache();
+      force=true;
+    }
     render();
-    if(loading||(!force&&Date.now()-lastFetch<60000))return;
-    const key=currentKey;loading=true;lastFetch=Date.now();render();
+    if(!force)return;
+    if(loading){pendingRefresh=true;return;}
+    const key=currentKey;loading=true;render();
     try{
       if(shiftSnapshotAvailable){
         const snapshot=await readShiftSnapshot(key);
@@ -1106,14 +1115,43 @@ setAdminState();
       if(error)throw error;
       if(currentKey!==key)return;
       state=data?.state||null;hasData=true;offline=false;render(); const d=new Date(key+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7); const nextResult=await homeWeek(d.toISOString().slice(0,10)); if(currentKey!==key)return; if(nextResult.error){upcomingOffline=true;cache();}else{upcomingState=nextResult.data?.state||null;upcomingHasData=true;upcomingOffline=false;}
-    }catch{if(currentKey===key){offline=true;cache();}}
-    finally{loading=false;render();}
+    }catch{if(currentKey===key){offline=upcomingOffline=true;cache();}}
+    finally{
+      loading=false;
+      if(pendingRefresh){pendingRefresh=false;refresh(true);}
+      else render();
+    }
   }
+  function resume(){
+    refresh(!loading&&(!hasData||!upcomingHasData||offline||upcomingOffline));
+  }
+  // Recalculate shift boundaries locally. Only a week rollover needs new data.
   setInterval(()=>refresh(),15000);
-  window.addEventListener('focus',()=>refresh(true));window.addEventListener('message',event=>{if(event.source===document.getElementById('rosterFrame').contentWindow&&event.data?.channel==='staff-hub-roster'&&event.data.action==='staff-updated')refresh(true);});
-  window.addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')refresh(true);});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
-  window.addEventListener('storage',e=>{if(e.key==='foodworld.weekly-roster.v1'){cache();render();refresh(true);}});
+  window.addEventListener('focus',resume);
+  window.addEventListener('online',resume);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+  window.addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#home')resume();});
+  window.addEventListener('message',event=>{
+    if(event.source===document.getElementById('rosterFrame').contentWindow&&event.data?.channel==='staff-hub-roster'&&event.data.action==='staff-updated')refresh(true);
+  });
+  window.addEventListener('storage',event=>{
+    if(event.key!=='foodworld.weekly-roster.v1')return;
+    const next=new Date(currentKey+'T12:00:00Z');
+    next.setUTCDate(next.getUTCDate()+7);
+    const nextKey=next.toISOString().slice(0,10);
+    const signature=w=>JSON.stringify([w?.published?.cells??null,w?.cleaning??{}]);
+    try{
+      const before=JSON.parse(event.oldValue)?.weeks;
+      const after=JSON.parse(event.newValue)?.weeks;
+      for(const [key,loaded] of [[currentKey,state],[nextKey,upcomingState]]){
+        const changed=signature(after?.[key]);
+        if(changed!==signature(before?.[key])&&changed!==signature(loaded)){
+          refresh(true);
+          break;
+        }
+      }
+    }catch{refresh(true);}
+  });
   refresh(true);
 })();
 </script>
