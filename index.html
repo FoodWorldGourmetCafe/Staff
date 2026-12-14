@@ -1004,7 +1004,7 @@ setAdminState();
     return {day,week:d.toISOString().slice(0,10),weekday,minutes:Number(p.hour)*60+Number(p.minute),label:`${p.day}/${p.month} · ${p.hour}:${p.minute} Sydney`};
   }
   function range(code){
-    if(times[code])return times[code];
+    if(Object.hasOwn(times,code))return times[code];
     const m=typeof code==='string'&&code.match(/^custom:(\d{2}:\d{2})-(\d{2}:\d{2})$/);
     return m?[m[1],m[2]]:null;
   }
@@ -1026,75 +1026,91 @@ setAdminState();
     const people=[];
     names.forEach((name,row)=>{const employee=directory?.[row];if(employee&&((employee.starts_week&&week<employee.starts_week)||(employee.ends_week&&week>=employee.ends_week)||(!employee.starts_week&&!employee.ends_week&&employee.active===false)))return;
       const t=range(roster?.published?.cells?.[row]?.[weekday*2+slot]);
-      if(t&&Number.isFinite(minutes(t[0]))&&Number.isFinite(minutes(t[1])))people.push({row,end:minutes(t[1]),name,times:t.join('–'),start:minutes(t[0]),clean:slot===1&&(roster.cleaning?.[day]||[]).includes(row)});
+      if(!t)return;
+      const start=minutes(t[0]),end=minutes(t[1]);
+      if(!(start<end))return;
+      people.push({row,start,end,name,times:t.join('–'),clean:slot===1&&(roster.cleaning?.[day]||[]).includes(row)});
     });
     return people;
   }
-  function renderComing(now){
+  // Both cards use the same whole-shift boundaries, including manual hours.
+  function shiftsForDay(roster,week,day,weekday){
+    if(weekday===0||!roster?.published?.cells)return [];
+    const shifts=[];
+    for(let slot=0;slot<2;slot++){
+      const people=shiftPeople(roster,week,day,weekday,slot);
+      if(people.length)shifts.push({
+        people,start:Math.min(...people.map(p=>p.start)),end:Math.max(...people.map(p=>p.end))
+      });
+    }
+    return shifts.sort((a,b)=>a.start-b.start);
+  }
+  function renderComing(now,today){
     const comingList=document.getElementById('coming-shift-staff'),empty=document.getElementById('coming-shift-empty'),label=document.getElementById('coming-shift-clock'),comingStatus=document.getElementById('coming-shift-status');
-    let next=null;
-    for(let offset=0;offset<14-now.weekday&&!next;offset++){
+    const later=today.find(shift=>shift.start>now.minutes);
+    let next=later?{day:now.day,people:later.people,offline}:null;
+    for(let offset=1;offset<14-now.weekday&&!next;offset++){
       const date=new Date(now.day+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+offset);
       const day=date.toISOString().slice(0,10),weekday=(date.getUTCDay()+6)%7;
       if(weekday===0)continue;
       const monday=new Date(date);monday.setUTCDate(monday.getUTCDate()-weekday);
       const week=monday.toISOString().slice(0,10),roster=week===currentKey?state:upcomingState;
-      for(let slot=0;slot<2&&!next;slot++){
-        const people=shiftPeople(roster,week,day,weekday,slot);
-        if(!people.length)continue;
-        const start=Math.min(...people.map(p=>p.start));
-        if(offset===0&&start<=now.minutes)continue;
-        next={day,people,offline:week===currentKey?offline:upcomingOffline};
-      }
+      const first=shiftsForDay(roster,week,day,weekday)[0];
+      if(first)next={day,people:first.people,offline:week===currentKey?offline:upcomingOffline};
     }
     renderShiftPeople(comingList,next?.people||[]);label.textContent=next?next.day+' · Sydney':'';
     empty.hidden=!!next;empty.textContent=loading?'Loading…':hasData&&upcomingHasData?'No upcoming shift published':'暂时无法读取班表';
     comingStatus.textContent=next?(next.offline?'离线缓存 · 已发布班表':'已发布班表 · '+next.people.length+' staff upcoming'):loading?'正在读取已发布班表':'后续已发布班表暂无可用班次';
   }
-  function render(){
-    const now=moment();document.getElementById('shift-clock').textContent=now.label;renderComing(now);
-    const people=[];
-    if(now.week===currentKey&&now.weekday!==0&&state?.published?.cells){
-      const byRow=new Map();
-      for(let slot=0;slot<2;slot++){
-        const team=shiftPeople(state,now.week,now.day,now.weekday,slot);
-        if(!team.length)continue;
-        const start=Math.min(...team.map(p=>p.start)),end=Math.max(...team.map(p=>p.end));
-        if(now.minutes<start||now.minutes>=end)continue;
-        for(const person of team){
-          const existing=byRow.get(person.row);
-          if(existing){
-            existing.times+=' / '+person.times;
-            existing.clean=existing.clean||person.clean;
-          }else byRow.set(person.row,person);
-        }
+  function render(now=moment()){
+    document.getElementById('shift-clock').textContent=now.label;
+    const today=now.week===currentKey?shiftsForDay(state,currentKey,now.day,now.weekday):[];
+    renderComing(now,today);
+    const byRow=new Map();
+    for(const {start,end,people:team} of today){
+      if(now.minutes<start||now.minutes>=end)continue;
+      for(const person of team){
+        const existing=byRow.get(person.row);
+        if(existing){
+          existing.times+=' / '+person.times;
+          existing.clean=existing.clean||person.clean;
+        }else byRow.set(person.row,person);
       }
-      people.push(...byRow.values());
     }
+    const people=[...byRow.values()];
     renderShiftPeople(list,people);
     const empty=document.getElementById('shift-empty');empty.hidden=people.length>0;
     empty.textContent=hasData?'No on duty':loading?'Loading…':'暂时无法读取班表';document.querySelector('.shift-thanks').hidden=people.length===0;
     status.textContent=hasData?(offline?'离线缓存 · 已发布班表':`已发布班表 · ${people.length} staff scheduled`):loading?'正在读取已发布班表':'连接恢复后自动更新';
   }
+  function followingWeek(key){
+    const d=new Date(key+'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate()+7);
+    return d.toISOString().slice(0,10);
+  }
   function cache(){
     try{
       const saved=JSON.parse(localStorage.getItem('foodworld.weekly-roster.v1')||'null')?.weeks;
-      if(saved&&Object.hasOwn(saved,currentKey)){state=saved[currentKey];hasData=true;offline=true;} const d=new Date(currentKey+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7);const nextKey=d.toISOString().slice(0,10); if(saved&&Object.hasOwn(saved,nextKey)){upcomingState=saved[nextKey];upcomingHasData=true;upcomingOffline=true;}
+      if(!saved)return;
+      const nextKey=followingWeek(currentKey);
+      if(!hasData&&Object.hasOwn(saved,currentKey)){state=saved[currentKey];hasData=true;offline=true;}
+      if(!upcomingHasData&&Object.hasOwn(saved,nextKey)){upcomingState=saved[nextKey];upcomingHasData=true;upcomingOffline=true;}
     }catch{}
   }
   let pendingRefresh=false;
   async function refresh(force=false){
     const now=moment();
     if(now.week!==currentKey){
+      const carry=upcomingHasData&&followingWeek(currentKey)===now.week;
       currentKey=now.week;
-      state=upcomingState=null;
-      hasData=upcomingHasData=false;
-      offline=upcomingOffline=false;
+      state=carry?upcomingState:null;
+      hasData=offline=carry;
+      upcomingState=null;
+      upcomingHasData=upcomingOffline=false;
       cache();
       force=true;
     }
-    render();
-    if(!force)return;
+    if(!force){render(now);return;}
     if(loading){pendingRefresh=true;return;}
     const key=currentKey;loading=true;render();
     try{
@@ -1114,7 +1130,11 @@ setAdminState();
       const {data,error}=await homeWeek(key);
       if(error)throw error;
       if(currentKey!==key)return;
-      state=data?.state||null;hasData=true;offline=false;render(); const d=new Date(key+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7); const nextResult=await homeWeek(d.toISOString().slice(0,10)); if(currentKey!==key)return; if(nextResult.error){upcomingOffline=true;cache();}else{upcomingState=nextResult.data?.state||null;upcomingHasData=true;upcomingOffline=false;}
+      state=data?.state||null;hasData=true;offline=false;render();
+      const nextResult=await homeWeek(followingWeek(key));
+      if(currentKey!==key)return;
+      if(nextResult.error){upcomingOffline=true;cache();}
+      else{upcomingState=nextResult.data?.state||null;upcomingHasData=true;upcomingOffline=false;}
     }catch{if(currentKey===key){offline=upcomingOffline=true;cache();}}
     finally{
       loading=false;
@@ -1136,10 +1156,8 @@ setAdminState();
   });
   window.addEventListener('storage',event=>{
     if(event.key!=='foodworld.weekly-roster.v1')return;
-    const next=new Date(currentKey+'T12:00:00Z');
-    next.setUTCDate(next.getUTCDate()+7);
-    const nextKey=next.toISOString().slice(0,10);
-    const signature=w=>JSON.stringify([w?.published?.cells??null,w?.cleaning??{}]);
+    const nextKey=followingWeek(currentKey);
+    const signature=w=>w?.published?JSON.stringify([w.published.cells,w.cleaning??{}]):null;
     try{
       const before=JSON.parse(event.oldValue)?.weeks;
       const after=JSON.parse(event.newValue)?.weeks;
