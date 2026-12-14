@@ -1022,6 +1022,14 @@ setAdminState();
       list.append(li);
     }
   }
+  function shiftPeople(roster,week,day,weekday,slot){
+    const people=[];
+    names.forEach((name,row)=>{const employee=directory?.[row];if(employee&&((employee.starts_week&&week<employee.starts_week)||(employee.ends_week&&week>=employee.ends_week)||(!employee.starts_week&&!employee.ends_week&&employee.active===false)))return;
+      const t=range(roster?.published?.cells?.[row]?.[weekday*2+slot]);
+      if(t&&Number.isFinite(minutes(t[0]))&&Number.isFinite(minutes(t[1])))people.push({row,end:minutes(t[1]),name,times:t.join('–'),start:minutes(t[0]),clean:slot===1&&(roster.cleaning?.[day]||[]).includes(row)});
+    });
+    return people;
+  }
   function renderComing(now){
     const comingList=document.getElementById('coming-shift-staff'),empty=document.getElementById('coming-shift-empty'),label=document.getElementById('coming-shift-clock'),comingStatus=document.getElementById('coming-shift-status');
     let next=null;
@@ -1032,11 +1040,7 @@ setAdminState();
       const monday=new Date(date);monday.setUTCDate(monday.getUTCDate()-weekday);
       const week=monday.toISOString().slice(0,10),roster=week===currentKey?state:upcomingState;
       for(let slot=0;slot<2&&!next;slot++){
-        const people=[];
-        names.forEach((name,row)=>{const employee=directory?.[row];if(employee&&((employee.starts_week&&week<employee.starts_week)||(employee.ends_week&&week>=employee.ends_week)||(!employee.starts_week&&!employee.ends_week&&employee.active===false)))return;
-          const t=range(roster?.published?.cells?.[row]?.[weekday*2+slot]);
-          if(t&&Number.isFinite(minutes(t[0]))&&Number.isFinite(minutes(t[1])))people.push({name,times:t.join('–'),start:minutes(t[0]),clean:slot===1&&(roster.cleaning?.[day]||[]).includes(row)});
-        });
+        const people=shiftPeople(roster,week,day,weekday,slot);
         if(!people.length)continue;
         const start=Math.min(...people.map(p=>p.start));
         if(offset===0&&start<=now.minutes)continue;
@@ -1051,19 +1055,26 @@ setAdminState();
     const now=moment();document.getElementById('shift-clock').textContent=now.label;renderComing(now);
     const people=[];
     if(now.week===currentKey&&now.weekday!==0&&state?.published?.cells){
-      names.forEach((name,row)=>{const employee=directory?.[row];if(employee&&((employee.starts_week&&now.week<employee.starts_week)||(employee.ends_week&&now.week>=employee.ends_week)||(!employee.starts_week&&!employee.ends_week&&employee.active===false)))return;
-        const active=[];let nightActive=false;
-        for(let slot=0;slot<2;slot++){
-          const t=range(state.published.cells[row]?.[now.weekday*2+slot]);
-          if(t&&now.minutes>=minutes(t[0])&&now.minutes<minutes(t[1])){active.push(t.join('–'));if(slot===1)nightActive=true;}
+      const byRow=new Map();
+      for(let slot=0;slot<2;slot++){
+        const team=shiftPeople(state,now.week,now.day,now.weekday,slot);
+        if(!team.length)continue;
+        const start=Math.min(...team.map(p=>p.start)),end=Math.max(...team.map(p=>p.end));
+        if(now.minutes<start||now.minutes>=end)continue;
+        for(const person of team){
+          const existing=byRow.get(person.row);
+          if(existing){
+            existing.times+=' / '+person.times;
+            existing.clean=existing.clean||person.clean;
+          }else byRow.set(person.row,person);
         }
-        if(active.length)people.push({name,times:active.join(' / '),clean:nightActive&&(state.cleaning?.[now.day]||[]).includes(row)});
-      });
+      }
+      people.push(...byRow.values());
     }
     renderShiftPeople(list,people);
     const empty=document.getElementById('shift-empty');empty.hidden=people.length>0;
-    empty.textContent=hasData?'No staff on duty':loading?'Loading…':'暂时无法读取班表';document.querySelector('.shift-thanks').hidden=people.length===0;
-    status.textContent=hasData?(offline?'离线缓存 · 已发布班表':`已发布班表 · ${people.length} staff on duty`):loading?'正在读取已发布班表':'连接恢复后自动更新';
+    empty.textContent=hasData?'No on duty':loading?'Loading…':'暂时无法读取班表';document.querySelector('.shift-thanks').hidden=people.length===0;
+    status.textContent=hasData?(offline?'离线缓存 · 已发布班表':`已发布班表 · ${people.length} staff scheduled`):loading?'正在读取已发布班表':'连接恢复后自动更新';
   }
   function cache(){
     try{
