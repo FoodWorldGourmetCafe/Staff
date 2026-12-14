@@ -3,31 +3,84 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
 for(const file of ['index.html']){
  const html=fs.readFileSync(file,'utf8'),roster=JSON.parse(html.match(/id="embeddedRoster">([\s\S]*?)<\/script>/)[1]);
  const window=new Window({url:'https://example.test',settings:{disableJavaScriptEvaluation:true,disableCSSFileLoading:true,disableJavaScriptFileLoading:true}});
- window.document.write(roster);window.ResizeObserver=class{observe(){}};window.setInterval=()=>0;window.clearInterval=()=>{};
+ window.document.write(roster);window.ResizeObserver=class{observe(){}};let pollRoster;
+ window.setInterval=(fn,ms)=>{if(ms===15000)pollRoster=fn;return 0;};window.clearInterval=()=>{};
  const directory=[{slot:0,name:'Alice',active:true},{slot:1,name:'Bob',active:true},{slot:2,name:'Former',active:false}];let state={cells:directory.map(()=>Array(14).fill('')),published:null,requests:[],transfers:[],cleaning:{}};state.cells[0][3]='59';let revision=1,session=null,callback,submitted,approved,membershipWeek,failRosterSave=false,releaseRosterSave;
  const clone=x=>JSON.parse(JSON.stringify(x));
  const auth={getSession:async()=>({data:{session}}),onAuthStateChange:cb=>{callback=cb;return{};}};
+ const calls=[],serviceWrites=[];
+ let holdService,failServiceId,loseReceiptId,failWeekRead=false;
+ let legacyServer=false,releaseSnapshot,omitHoursReceipt=false;
  const client={auth,from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:session?{user_id:session.user.id}:null})})})}),rpc:async(name,args)=>{
+  calls.push(name);
+  if(name==='staff_hub_roster_snapshot'){
+   if(legacyServer)return {error:{code:'PGRST202'}};
+   const snapshot=clone({directory,week:{state,revision},lock:{version:1,can_edit:false}});
+   if(releaseSnapshot)await new Promise(resolve=>releaseSnapshot=resolve);
+   return {data:snapshot};
+  }
   if(name==='staff_hub_add_staff_v3'){directory.push({slot:directory.length,name:args.p_name,active:true,starts_week:membershipWeek});return {};}
   if(name==='staff_hub_remove_staff_v3'){const end=new Date(membershipWeek+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+7);Object.assign(directory[args.p_slot],{active:false,ends_week:end.toISOString().slice(0,10)});return {};}
   if(name==='staff_hub_rename_staff'){directory[args.p_slot].name=args.p_name;return {}; }
   if(name==='staff_hub_list_staff_v3')return {data:directory};
+  if(name.startsWith('staff_hub_get_week')&&failWeekRead)return {error:{message:'Test read interrupted'}};
   if(name.startsWith('staff_hub_get_week'))return {data:{state:clone(state),revision}};
   if(name==='staff_hub_roster_lock_status')return {data:{version:1,can_edit:false}};
   if(name.startsWith('staff_hub_save_week')){
    if(failRosterSave)return {error:{message:'Temporary network failure'}};
    if(releaseRosterSave)await new Promise(resolve=>releaseRosterSave=resolve);
-   state=clone(args.p_state);return {data:{revision:++revision}};
+   if(args.p_revision!==revision)return {error:{message:'Conflict: another device changed this week.'}};
+   state=clone(args.p_state);revision++;
+   return {data:omitHoursReceipt?{}:{revision}};
   }
   if(name==='staff_hub_submit_service_request'){submitted=clone(args);state.serviceRequests||=[];state.serviceRequests.push({...args.p_request,id:'request-'+state.serviceRequests.length,status:'pending',submittedAt:'2026-12-13T20:45:00+11:00'});return {data:{revision:++revision}};}
-  if(name==='staff_hub_decide_service_request'){approved=clone(args);const q=state.serviceRequests.find(q=>q.id===args.p_id);q.status=args.p_status;if(q.status==='approved'){if(q.kind==='withdraw')state.cells[q.row][q.col]='unavailable';else if(q.kind==='leave'){state.cells[q.row][q.col]='';state.published.cells[q.row][q.col]='';}else state.cleaning[q.day]=q.actual;}return {data:{revision:++revision}};}
+  if(name==='staff_hub_decide_service_request'){
+   approved=clone(args);serviceWrites.push(args.p_id);
+   if(holdService)await new Promise(resolve=>holdService=resolve);
+   if(args.p_id===failServiceId)return {error:{message:'Test network failure'}};
+   const q=state.serviceRequests.find(q=>q.id===args.p_id);
+   if(q.status!=='pending'||args.p_revision!==revision)return {error:{message:'Request changed'}};
+   q.status=args.p_status;
+   if(q.status==='approved'){
+    if(q.kind==='withdraw')state.cells[q.row][q.col]='unavailable';
+    else if(q.kind==='leave'){state.cells[q.row][q.col]='';state.published.cells[q.row][q.col]='';}
+    else state.cleaning[q.day]=q.actual;
+   }
+   revision++;
+   if(q.id===loseReceiptId){failWeekRead=true;throw Error('Response lost');}
+   return {data:{revision}};
+  }
   throw Error('Unexpected RPC: '+name);
  }};window.supabase={createClient:()=>client};
- for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testSwap=()=>{transferProposal={from:0,to:1,col:9,source:record().published.cells[0][9],target:record().published.cells[1][9],week:dateKey(week)};};window.testLoad=loadWeekFromSupabase;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
+ for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testSwap=()=>{transferProposal={from:0,to:1,col:9,source:record().published.cells[0][9],target:record().published.cells[1][9],week:dateKey(week)};};window.testLoad=loadWeekFromSupabase;window.simulateLease=()=>{editingWeek=dateKey(week);editingUntil=Date.now()+60000;};window.hasLease=()=>editingWeek!==null;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
  await tick();await tick();
  const $=id=>window.document.getElementById(id);
  assert.equal($('staff-mode').getAttribute('aria-pressed'),'true');
  assert.equal($('transfer-history'),null);
+ calls.length=0;
+ for(let i=0;i<4;i++){pollRoster();await tick();}
+ assert.deepEqual(calls,Array(4).fill('staff_hub_roster_snapshot'));
+ window.simulateLease();
+ revision++;
+ await window.testLoad(true);
+ assert.equal(window.hasLease(),false,'A newer revision must apply its revoked lock immediately');
+ directory[0].name='Remote edit';
+ await window.testLoad(true);
+ assert.ok($('table-body').textContent.includes('Remote edit'));
+ releaseSnapshot=true;
+ const olderLoad=window.testLoad(true);
+ directory[0].name='Alice';
+ await window.testLoad();
+ releaseSnapshot();
+ await olderLoad;
+ assert.ok(!$('table-body').textContent.includes('Remote edit'));
+ releaseSnapshot=null;
+ legacyServer=true;
+ await window.testLoad(true);
+ calls.length=0;
+ await window.testLoad(true);
+ assert.deepEqual(calls,['staff_hub_list_staff_v3','staff_hub_get_week_v2','staff_hub_roster_lock_status']);
+ console.log('Roster polling: 4 requests per minute, legacy fallback: 12');
  window.document.querySelector('[data-row="0"][data-col="3"]').click();assert.equal($('service-request').open,true);assert.equal(state.cells[0][3],'59');
  await $('service-form').onsubmit({preventDefault(){}});assert.equal(submitted.p_request.kind,'withdraw');assert.equal(state.cells[0][3],'59');assert.equal($('service-request').open,false);
  window.document.querySelector('[data-row="0"][data-col="3"]').click();
@@ -124,7 +177,7 @@ for(const file of ['index.html']){
  $('approvals-open').click();
  $('approval-tabs').querySelector('[data-category="Bathroom"]').click();
  let bathroomCard=$('approvals-list').querySelector('.approval-category:not([hidden]) .pending-approval-card');
- assert.equal(bathroomCard.querySelector('.approval-card-identity strong').textContent,'Unassigned --> Bob');
+ assert.equal(bathroomCard.querySelector('.approval-card-identity strong').textContent,'Unassigned ➜ Bob');
  assert.equal(bathroomCard.querySelector('.approval-card-detail').textContent,'Requested at 8:45');
  await bathroomCard.querySelector('button[title="Decline"]').onclick();
  assert.equal(approved.p_status,'rejected');assert.equal(approved.p_id,'second-cleaning');
@@ -136,6 +189,202 @@ for(const file of ['index.html']){
  assert.equal($('approval-tools').querySelector('button:not([hidden])'),null);
  $('approvals').close();
  assert.equal(state.transfers[0].status,'pending');
+ // Hours decisions must not enter history before the save is acknowledged.
+ const review=()=>window.document.querySelector('.approval-category[data-category="Hours Adjustments"]');
+ const hoursBulk=()=>$('approval-tools').querySelector('[data-category="Hours Adjustments"]');
+ const saveCount=()=>calls.filter(name=>name.startsWith('staff_hub_save_week')).length;
+ const beforeDecisions=clone(state);
+ $('approvals-open').click();
+ $('approval-tabs').querySelector('[data-category="Hours Adjustments"]').click();
+ releaseRosterSave=true;
+ const timeInput=review().querySelector('.approval-card-footer > input[type=time]');
+ assert.equal(timeInput,$('approval-end-0'));
+ assert.equal(timeInput.value,'21:30');
+ const originalApprove=review().querySelector('button[title=Approve]');
+ const beforeSave=saveCount();
+ const decision=originalApprove.onclick();
+ await tick();
+ assert.equal(review().querySelector('.approval-progress').textContent,'Approving…');
+ assert.equal(review().querySelector('.approval-history'),null);
+ assert.equal($('approval-feedback').hidden,true);
+ assert.equal(hoursBulk().disabled,true);
+ assert.equal($('approval-end-0').disabled,true);
+ assert.equal(state.requests[0].status,'pending');
+ assert.equal($('approvals-open').textContent,'Pending · 1');
+ originalApprove.onclick();
+ hoursBulk().onclick();
+ assert.equal(saveCount(),beforeSave+1);
+ releaseRosterSave();releaseRosterSave=null;
+ await decision;
+ assert.equal(state.requests[0].status,'approved');
+ assert.equal($('approval-message').textContent,'Approved · Bob · 17:00–21:30');
+ assert.equal($('approvals-open').textContent,'Pending · 0');
+ assert.equal(review().querySelector('.approval-history summary').textContent,'Processed requests (1)');
+ assert.deepEqual(state.published,beforeDecisions.published);
+ assert.deepEqual(state.cells,beforeDecisions.cells);
+ assert.ok(!Object.hasOwn(state.requests[0],'queued'));
+ $('approvals').close();
+ state=clone(beforeDecisions);revision++;await window.testLoad();$('approvals-open').click();
+ failRosterSave=true;
+ await review().querySelector('button[title=Decline]').onclick();
+ assert.equal(state.requests[0].status,'pending');
+ assert.match($('approval-message').textContent,/Waiting to sync/);
+ assert.equal($('approval-retry').hidden,false);
+ assert.equal(review().querySelector('.approval-history'),null);
+ assert.equal(review().querySelector('.approval-progress').textContent,'Decline pending sync');
+ $('approvals').close();$('approvals-open').click();
+ assert.equal(review().querySelector('button[title=Approve]'),null);
+ assert.equal($('approval-feedback').hidden,false);
+ failRosterSave=false;
+ await $('approval-retry').onclick();
+ assert.equal(state.requests[0].status,'rejected');
+ assert.equal($('approval-message').textContent,'Declined · Bob');
+ assert.equal($('approval-retry').hidden,true);
+ assert.equal($('approvals-open').textContent,'Pending · 0');
+ $('approvals').close();
+ state=clone(beforeDecisions);
+ for(const col of [7,11]){
+  state.cells[1][col]=state.published.cells[1][col]='59';
+  state.requests.push({...state.requests[0],col});
+ }
+ revision++;await window.testLoad();$('approvals-open').click();
+ $('approval-end-0').value='20:00';
+ $('approval-end-0').dispatchEvent(new window.Event('input'));
+ releaseRosterSave=true;
+ const beforeBulk=saveCount(),batch=hoursBulk().onclick();
+ await tick();
+ assert.equal(hoursBulk().textContent,'Approving…');
+ assert.equal(review().querySelectorAll('[aria-busy=true]').length,2);
+ assert.equal(review().querySelector('.approval-history'),null);
+ assert.equal($('approvals-open').textContent,'Pending · 3');
+ releaseRosterSave();releaseRosterSave=null;
+ await batch;
+ assert.equal(saveCount(),beforeBulk+1);
+ assert.equal($('approval-message').textContent,'2 requests approved · 1 skipped (check times)');
+ assert.equal($('approval-end-0').value,'20:00');
+ assert.deepEqual(state.requests.map(q=>q.status),['pending','approved','approved']);
+ assert.equal(hoursBulk().textContent,'Approve all (1)');
+ $('approvals').close();
+ state=clone(beforeDecisions);revision++;await window.testLoad();
+ console.log('Hours approval confirmation, double clicks, failed decline, reopen, retry and partial batch passed');
+ // Simulate an interrupted multi-request approval and a reply lost after commit.
+ const originalRoster=clone(state);
+ // A late refresh must never let a stale card or bulk button decide unseen requests.
+ $('approvals-open').click();
+ const staleSingle=review().querySelector('button[title=Decline]');
+ const staleBulk=hoursBulk();
+ const priorWrites=saveCount();
+ state.requests[0].actual='custom:17:00-22:15';revision++;
+ await window.testLoad();
+ await staleSingle.onclick();
+ await staleBulk.onclick();
+ assert.equal(saveCount(),priorWrites,'Replacing the request must invalidate both old controls');
+ assert.equal(state.requests[0].status,'pending');
+ assert.equal($('approval-end-0').value,'22:15');
+ assert.match($('approval-message').textContent,/changed/i);
+ $('approvals').close();await tick();
+ // A successful commit with an incomplete receipt must not be applied a second time.
+ state=clone(originalRoster);revision++;await window.testLoad();$('approvals-open').click();
+ omitHoursReceipt=true;
+ await review().querySelector('button[title=Approve]').onclick();
+ omitHoursReceipt=false;
+ const committed=revision;
+ assert.equal(state.requests[0].status,'approved');
+ assert.equal($('approval-retry').hidden,false);
+ await $('approval-retry').onclick();
+ assert.equal(revision,committed,'Reconcile a lost response without a second commit');
+ assert.equal($('approval-message').textContent,'Approved · Bob · 17:00–21:30');
+ assert.equal($('approval-retry').hidden,true);
+ $('approvals').close();await tick();
+ state=clone(originalRoster);revision++;await window.testLoad();
+ // The server may receive a replacement after the manager clicks and before saving.
+ $('approvals-open').click();
+ releaseRosterSave=true;
+ const racedDecision=review().querySelector('button[title=Approve]').onclick();
+ await tick();
+ state.requests[0].actual='custom:17:00-22:30';revision++;
+ const replacementRevision=revision;
+ releaseRosterSave();releaseRosterSave=null;await racedDecision;
+ assert.equal(revision,replacementRevision);
+ assert.equal(state.requests[0].status,'pending');
+ assert.equal($('confirm').open,true);
+ assert.match($('confirm-text').textContent,/hours request changed/i);
+ $('confirm-action').click();await tick();await tick();
+ assert.equal($('approval-end-0').value,'22:30');
+ assert.equal($('approval-end-0').disabled,false);
+ $('approvals').close();await tick();
+ state=clone(originalRoster);revision++;await window.testLoad();
+ console.log('Stale Hours controls, missing save receipts and concurrent replacements passed');
+ const selectTab=title=>$('approval-tabs').querySelector('[data-category="'+title+'"]').click();
+ const activeCard=()=>$('approvals-list').querySelector('.approval-category:not([hidden]) .pending-approval-card');
+ const activeBulk=()=>$('approval-tools').querySelector('button:not([hidden])');
+ for(const [kind,title] of [['withdraw','Shift Removal'],['cleaning','Bathroom']]){
+  state=clone(originalRoster);
+  if(kind==='withdraw')state.published=null;
+  const create=(id,col)=>({id,kind,status:'pending',...(kind==='withdraw'?{row:1,col,planned:'59'}:
+    {day:new Date(prior.getTime()+(7+Math.floor(col/2))*86400000).toISOString().slice(0,10),planned:[],actual:[1]})});
+  for(const col of [7,9,11])state.cells[1][col]='59';
+  state.serviceRequests=[create('first',7),create('second',9)];
+  revision++;await window.testLoad();$('approvals-open').click();
+  selectTab('Hours Adjustments');
+  $('approval-end-0').value='21:45';$('approval-end-0').dispatchEvent(new window.Event('input'));
+  selectTab(title);
+  serviceWrites.length=0;
+  const priorButton=activeBulk();
+  state.serviceRequests.push(create('unseen',11));revision++;await window.testLoad();
+  await priorButton.onclick();
+  assert.deepEqual(serviceWrites,[],'A stale bulk button cannot approve an unseen request');
+  assert.match($('approval-message').textContent,/changed/i);
+  state.serviceRequests.pop();revision++;await window.testLoad();
+  $('approvals').close();await tick();$('approvals-open').click();selectTab(title);
+  $('approval-end-0').value='21:45';$('approval-end-0').dispatchEvent(new window.Event('input'));
+  holdService=true;failServiceId='first';
+  const original=activeBulk(),saving=original.onclick();
+  await tick();
+  assert.equal(activeBulk().disabled,true);
+  assert.match(activeBulk().textContent,/Approving/);
+  assert.equal(activeCard().querySelector('.approval-progress').textContent,'Approving…');
+  assert.equal($('approval-feedback').hidden,true);
+  original.onclick();
+  selectTab('Hours Adjustments');
+  assert.equal(hoursBulk().disabled,true);
+  assert.equal($('approval-end-0').disabled,true);
+  assert.deepEqual(serviceWrites,['second']);
+  holdService();holdService=null;await saving;
+  assert.equal($('approval-feedback').hidden,true,'No feedback should leak into a different tab');
+  assert.equal($('approval-end-0').value,'21:45');
+  selectTab(title);
+  assert.equal($('approval-feedback').dataset.state,'waiting');
+  assert.match($('approval-message').textContent,/1 of 2 approved/);
+  assert.equal($('approval-retry').hidden,false);
+  assert.deepEqual(serviceWrites,['second','first']);
+  assert.deepEqual(state.serviceRequests.map(q=>q.status),['pending','approved']);
+  failServiceId=null;
+  // A request submitted after the original batch must not be swept into the retry.
+  state.serviceRequests.push(create('new',11));revision++;
+  await $('approval-retry').onclick();
+  assert.deepEqual(serviceWrites,['second','first','first']);
+  assert.equal($('approval-message').textContent,'2 requests approved');
+  assert.equal(activeBulk().textContent,'Approve all (1)');
+  assert.equal(state.serviceRequests[2].status,'pending');
+  loseReceiptId='new';
+  const declining=activeCard().querySelector('button[title=Decline]').onclick();
+  assert.equal(activeCard().querySelector('.approval-progress').textContent,'Declining…');
+  await declining;
+  assert.equal(state.serviceRequests[2].status,'rejected');
+  assert.equal($('approval-retry').hidden,false);
+  assert.equal($('approval-feedback').dataset.state,'waiting');
+  assert.match($('approval-message').textContent,/confirm/);
+  failWeekRead=false;loseReceiptId=null;
+  await $('approval-retry').onclick();
+  assert.deepEqual(serviceWrites,['second','first','first','new'],'A lost acknowledgement must not repeat the write');
+  assert.match($('approval-message').textContent,/Declined/);
+  assert.equal(activeBulk(),null);
+  assert.equal($('approval-retry').hidden,true);
+  $('approvals').close();await tick();
+ }
+ state=originalRoster;revision++;await window.testLoad();
+ console.log('Removal and Bathroom progress, independent feedback, safe partial retry, new requests and lost replies passed');
  const weeklySnapshot=clone(state);
  membershipWeek=originalWeek;await window.testSetWeek(prior.toISOString().slice(0,10));$('staff-add-open').click();$('staff-new-name').value='New Employee';await $('staff-manager-form').onsubmit({preventDefault(){}});
  assert.ok(!$('table-body').textContent.includes('New Employee'));await window.testSetWeek(originalWeek);assert.ok($('table-body').textContent.includes('New Employee'));
