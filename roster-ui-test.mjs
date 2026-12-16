@@ -26,6 +26,11 @@ for(const file of ['index.html']){
   if(name.startsWith('staff_hub_get_week')&&failWeekRead)return {error:{message:'Test read interrupted'}};
   if(name.startsWith('staff_hub_get_week'))return {data:{state:clone(state),revision}};
   if(name==='staff_hub_roster_lock_status')return {data:{version:1,can_edit:false}};
+  if(name==='staff_hub_unlock_roster')return {data:{until:new Date(Date.now()+60000).toISOString()}};
+  if(name==='staff_hub_save_and_lock_roster'){
+   assert.equal(args.p_revision,revision);
+   state=clone(args.p_state);revision++;return {data:{state:clone(state),revision}};
+  }
   if(name.startsWith('staff_hub_save_week')){
    if(failRosterSave)return {error:{message:'Temporary network failure'}};
    if(releaseRosterSave)await new Promise(resolve=>releaseRosterSave=resolve);
@@ -52,7 +57,7 @@ for(const file of ['index.html']){
   }
   throw Error('Unexpected RPC: '+name);
  }};window.supabase={createClient:()=>client};
- for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testLoad=loadWeekFromSupabase;window.simulateLease=()=>{editingWeek=dateKey(week);editingUntil=Date.now()+60000;};window.hasLease=()=>editingWeek!==null;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
+ for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.flushTestRoster=flushRoster;window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testLoad=loadWeekFromSupabase;window.simulateLease=()=>{editingWeek=dateKey(week);editingUntil=Date.now()+60000;};window.hasLease=()=>editingWeek!==null;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
  await tick();await tick();
  const $=id=>window.document.getElementById(id);
  assert.equal($('staff-mode').getAttribute('aria-pressed'),'true');
@@ -96,6 +101,57 @@ for(const file of ['index.html']){
  // Drive the actual drag handlers. Only geometry is simulated in happy-dom.
  const doc=window.document;
  const slot=(row,col=9)=>doc.querySelector('.cell[data-row="'+row+'"][data-col="'+col+'"]');
+ // Day closures are versioned with the roster. The hidden assignments are recoverable.
+ {
+  const saved=clone(state),toggle=day=>doc.querySelector('[data-day-toggle="'+day+'"]');
+  const tue=new Date(window.testWeek()+'T12:00:00Z');tue.setUTCDate(tue.getUTCDate()+1);
+  const key=tue.toISOString().slice(0,10);
+  state.cells[0][2]='103';state.cells[1][2]='unavailable';state.cleaning[key]=[0];
+  revision++;await window.testLoad();
+  const original=clone(state);
+  assert.equal(toggle(0),null);
+  for(const width of [390, 1280]){
+   window.happyDOM.setViewport({width,height:844});
+   assert.equal(window.innerWidth,width);
+   assert.equal(window.getComputedStyle(toggle(1)).display,'block');
+   assert.equal(window.getComputedStyle(toggle(1)).minHeight,'44px');
+  }
+  assert.equal(doc.querySelectorAll('[data-day-toggle]').length,6);
+  assert.equal($('grand-total').textContent,'9.00 hrs');
+  toggle(1).click();assert.match($('confirm-title').textContent,/Close Tuesday/);
+  $('confirm').querySelector('[data-close]').click();
+  assert.ok(slot(0,3));assert.equal($('grand-total').textContent,'9.00 hrs');
+  toggle(1).click();$('confirm-action').click();
+  assert.equal(slot(0,2),null);assert.equal(slot(0,3),null);assert.ok(slot(0,4));
+  assert.equal($('grand-total').textContent,'0.00 hrs');assert.equal($('shift-count').textContent,'0 shifts');
+  assert.equal($('table-body').querySelectorAll('tr:last-child .closed').length,2);
+  assert.match(toggle(1).textContent,/Reopen/);
+  await window.flushTestRoster();assert.deepEqual(state.closedDays,{'1':true});
+  assert.deepEqual(state.cells,original.cells);assert.deepEqual(state.cleaning,original.cleaning);
+  await window.testLoad();assert.equal(slot(1,2),null);
+  $('staff-mode').click();
+  assert.equal(toggle(1),null);assert.equal(slot(0,3),null);
+  assert.equal(doc.querySelector('[data-cleaning-request="1"]'),null);
+  assert.ok(doc.querySelector('[data-cleaning-request="2"]'));
+  assert.equal($('table-head').querySelectorAll('.closed-label').length,2);
+  assert.equal(window.getComputedStyle($('table-head').querySelector('.closed-label')).display,'block');
+  await $('admin-mode').onclick();
+  $('publish').click();$('confirm-action').click();await tick();await tick();
+  if($('confirm').open)$('confirm').close();
+  assert.deepEqual(state.published.closedDays,{'1':true});assert.equal(toggle(1),null);
+  await $('unlock-editing').onclick();toggle(1).click();$('confirm-action').click();
+  await window.flushTestRoster();
+  assert.deepEqual(state.closedDays,{});assert.deepEqual(state.published.closedDays,{'1':true});
+  assert.equal($('grand-total').textContent,'9.00 hrs');assert.ok(slot(1,2).classList.contains('unavailable'));
+  assert.ok($('table-body').querySelector('tr:last-child').textContent.includes('Alice'));
+  $('staff-mode').click();assert.equal(slot(0,3),null);
+  await $('admin-mode').onclick();await $('unlock-editing').onclick();await $('save-lock').onclick();
+  assert.deepEqual(state.published.closedDays,{});assert.equal(toggle(1),null);
+  $('staff-mode').click();assert.ok(slot(0,3));assert.equal($('grand-total').textContent,'9.00 hrs');
+  await $('admin-mode').onclick();
+  state=saved;revision++;await window.testLoad();
+  console.log('Admin close/reopen, cancellation, lock, draft/published visibility, shifts, hours and Bathroom passed');
+ }
  let hit;
  doc.elementFromPoint=()=>hit;
  function pointer(type,target,y){

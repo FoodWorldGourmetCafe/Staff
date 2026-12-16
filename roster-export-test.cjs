@@ -9,6 +9,22 @@ let snapshot=ctx.exportState();assert.equal(snapshot.cells[0][3],'59');assert.eq
 $('export-basis').value='actual';snapshot=ctx.exportState();assert.equal(snapshot.cells[0][3],'custom:17:00-21:30');assert.equal(ctx.exportHours(snapshot.cells[0]),4.5);assert(ctx.exportHTML(snapshot).includes('4.50'));
 ctx.isAdmin=false;$('export-version').value='draft';assert.throws(()=>ctx.exportState(),/administrator/);ctx.isAdmin=true;state.cells[0][3]='custom:17:00-20:00';const draft=ctx.exportState();assert.equal(draft.cells[0][3],'custom:17:00-20:00');assert(draft.draft);assert(ctx.exportHTML(draft).includes('Not published'));
 ctx.rosterLoading=true;assert.throws(()=>ctx.exportState(),/loading/);ctx.rosterLoading=false;ctx.lockBusy=true;assert.throws(()=>ctx.exportState(),/loading/);ctx.lockBusy=false;
+// Scheduled and approved hours both exclude closed slots. Draft and publication can differ.
+state.closedDays={'1':true};
+const closedDraft=ctx.exportState();assert.equal(ctx.exportHours(closedDraft.cells[0]),0);
+assert.equal(closedDraft.cells[0][3],'');assert.equal(ctx.exportRows(closedDraft)[0][4],'—');
+$('export-version').value='published';assert.equal(ctx.exportHours(ctx.exportState().cells[0]),4.5);
+state.published.closedDays={'1':true};
+const closed=ctx.exportState();assert.equal(ctx.exportHours(closed.actual[0]),0);
+assert.equal(ctx.exportHours(closed.planned[0]),0);
+assert.equal((ctx.exportHTML(closed).match(/>CLOSED</g)||[]).length,2);
+assert.equal(state.published.cells[0][3],'59');
+assert.equal(ctx.exportHours(snapshot.cells[0]),4.5);
+ctx.excelRoster(closed).arrayBuffer().then(buffer=>{
+ const book=Buffer.from(buffer).toString();
+ assert.equal((book.match(/>CLOSED</g)||[]).length,6);
+ assert(!book.includes('17:00–21:30'));
+}).catch(error=>{console.error(error);process.exitCode=1;});
 // Snapshot stays stable after the displayed week or directory changes.
 ctx.week=new Date(2027,0,4);ctx.STAFF[0]='Renamed';assert.equal(snapshot.week,'2026-10-12');assert.equal(snapshot.members[0].name,'Alice & <Admin>');
 if(process.env.EXPORT_FIXTURES){(async()=>{const canvasModule=require(process.env.CANVAS_RUNTIME);ctx.document={createElement:()=>canvasModule.createCanvas(1,1)};fs.mkdirSync(process.env.EXPORT_FIXTURES,{recursive:true});const out=process.env.EXPORT_FIXTURES;fs.writeFileSync(out+'/actual.xlsx',Buffer.from(await ctx.excelRoster(snapshot).arrayBuffer()));fs.writeFileSync(out+'/actual.html',ctx.exportHTML(snapshot));let canvas=ctx.exportCanvas(snapshot);fs.writeFileSync(out+'/actual.png',canvas.toBuffer('image/png'));const many={...snapshot,members:Array.from({length:30},(_,i)=>({name:'Employee '+i,slot:0}))};const pages=Array.from({length:3},(_,i)=>ctx.exportCanvas(many,i*14,14,i+1,3));fs.writeFileSync(out+'/multipage.pdf',Buffer.from(await ctx.pdfFromCanvases(pages).arrayBuffer()));console.log('Export fixtures generated.');})().catch(e=>{console.error(e);process.exitCode=1;});}

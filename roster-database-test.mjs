@@ -56,6 +56,14 @@ if (!process.exitCode) {
    rollback;
   `);
   console.log('Restored withdrawal and Bathroom requests with manager-only approval: passed');
+  const closures = fs.readdirSync(folder).find(file => file.endsWith('_staff_hub_closed_days.sql'));
+  const migration = fs.readFileSync(`${folder}/${closures}`, 'utf8');
+  await db.exec(migration);
+  await db.exec(migration);
+  await db.exec(fs.readFileSync('roster-closed-days-test.sql', 'utf8'));
+  await db.exec(fs.readFileSync('roster-unavailable-swap-test.sql', 'utf8'));
+  await db.exec(fs.readFileSync('roster-service-requests-test.sql', 'utf8'));
+  console.log('Closed dates, permission checks, request guards, published snapshot and reopening: passed');
  } catch (error) {
   console.error('Roster permissions: ' + error.message, error.where || '');
   process.exitCode = 1;
