@@ -52,7 +52,7 @@ for(const file of ['index.html']){
   }
   throw Error('Unexpected RPC: '+name);
  }};window.supabase={createClient:()=>client};
- for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testSwap=()=>{transferProposal={from:0,to:1,col:9,source:record().published.cells[0][9],target:record().published.cells[1][9],week:dateKey(week)};};window.testLoad=loadWeekFromSupabase;window.simulateLease=()=>{editingWeek=dateKey(week);editingUntil=Date.now()+60000;};window.hasLease=()=>editingWeek!==null;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
+ for(const match of roster.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|application\/json/.test(match[1]))continue;window.eval(match[2]+(match[2].includes('function loadWeekFromSupabase')?';window.testWeek=()=>dateKey(week);window.testSetWeek=async key=>{week=new Date(key+"T12:00:00");await loadWeekFromSupabase();render();};window.testExport=()=>exportRows({cells:cleanCells(record().cells)});window.testLoad=loadWeekFromSupabase;window.simulateLease=()=>{editingWeek=dateKey(week);editingUntil=Date.now()+60000;};window.hasLease=()=>editingWeek!==null;window.testTotal=()=>total(record().published.cells[0].map((code,c)=>adjustedShift(record(),0,c,code)));':''));}
  await tick();await tick();
  const $=id=>window.document.getElementById(id);
  assert.equal($('staff-mode').getAttribute('aria-pressed'),'true');
@@ -93,6 +93,39 @@ for(const file of ['index.html']){
  staffToggle.click();assert.equal(staffToggle.getAttribute('aria-expanded'),'true');assert.equal(staffActions.hasAttribute('inert'),false);
  $('table-head').click();assert.equal(staffToggle.getAttribute('aria-expanded'),'false');assert.equal(staffActions.hasAttribute('inert'),true);
  assert.ok($('manual-mode').closest('.mode-toolbar'));
+ // Drive the actual drag handlers. Only geometry is simulated in happy-dom.
+ const doc=window.document;
+ const slot=(row,col=9)=>doc.querySelector('.cell[data-row="'+row+'"][data-col="'+col+'"]');
+ let hit;
+ doc.elementFromPoint=()=>hit;
+ function pointer(type,target,y){
+  target.dispatchEvent(new window.PointerEvent(type,{pointerId:9,pointerType:'mouse',isPrimary:true,bubbles:true,
+   button:0,buttons:type==='pointerup'?0:1,clientX:115,clientY:y}));
+ }
+ function touch(type,target,y){
+  const e=new window.Event(type,{bubbles:true,cancelable:true});
+  const points=[{identifier:4,clientX:115,clientY:y}];
+  Object.assign(e,{touches:type==='touchend'?[]:points,changedTouches:points});
+  target.dispatchEvent(e);
+ }
+ async function drag(kind,wrongColumn=false){
+  hit=slot(0);pointer('pointerdown',hit,75);
+  hit=slot(1,wrongColumn?8:9);pointer('pointermove',doc,135);await tick();
+  assert.equal(slot(1).dataset.drop,kind);
+  assert.equal($('shift-ghost').hidden,!kind);
+  pointer('pointerup',doc,135);await tick();
+  assert.equal($('shift-ghost').hidden,true);
+  assert.equal($('transfer').open,!!kind&&!wrongColumn);
+ }
+ // Releasing a cancelled drag must not activate the manager's click-to-clear.
+ hit=slot(0,3);pointer('pointerdown',hit,75);
+ pointer('pointermove',doc,100);
+ doc.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape'}));
+ await new Promise(resolve=>setTimeout(resolve,600));
+ pointer('pointerup',doc,75);
+ hit.dispatchEvent(new window.MouseEvent('click',{bubbles:true,detail:1}));
+ assert.equal(slot(0,3).textContent,'5-9');
+
  const beforeManual=clone(state);$('manual-mode').click();assert.equal($('manual-mode').getAttribute('aria-pressed'),'true');
  window.document.querySelector('[data-row="0"][data-col="3"]').click();assert.equal($('manual').open,true);assert.deepEqual(state,beforeManual);assert.equal($('manual-start').value,'17:00');assert.equal($('manual-end').value,'21:00');$('manual').close();$('manual-mode').click();assert.equal($('manual-mode').getAttribute('aria-pressed'),'false');
  window.document.querySelector('[data-row="1"][data-col="3"]').click();assert.ok($('table-body').querySelector('[data-row="1"][data-col="3"]').textContent);window.document.querySelector('[data-row="1"][data-col="3"]').click();assert.equal($('table-body').querySelector('[data-row="1"][data-col="3"]').textContent,'');
@@ -133,10 +166,50 @@ for(const file of ['index.html']){
  assert.equal(window.document.querySelector('.roster-instructions'),null);assert.equal(window.document.querySelectorAll('aside.owner').length,0);
  assert.equal($('request-leave'),null);
  $('approvals').close();$('staff-mode').click();
- state.cells[0][9]='59';state.cells[1][9]='unavailable';state.published={cells:clone(state.cells),at:new Date().toISOString()};await window.testLoad();
- window.testSwap();$('transfer-submit').click();assert.equal($('confirm').open,true);assert.ok($('confirm-text').textContent.includes('agreed'));assert.equal(state.cells[0][9],'59');
+ // Test restrictions and real transfer proposals instead of injecting a proposal.
+ const fixture=async code=>{
+  state.cells[0][9]='59';state.cells[1][9]=code;
+  state.published={cells:clone(state.cells),at:new Date().toISOString()};
+  revision++;await window.testLoad();
+ };
+ await fixture('custom:17:00-21:00');await drag(undefined);
+ await fixture('58');state.cells[1][9]='';await window.testLoad();await drag(undefined);
+ await fixture('58');
+ hit=slot(0);touch('touchstart',hit,75);touch('touchmove',hit,96);
+ await new Promise(resolve=>setTimeout(resolve,390));
+ assert.ok($('shift-ghost').hidden);
+ touch('touchstart',hit,75);await new Promise(resolve=>setTimeout(resolve,390));
+ assert.ok(!$('shift-ghost').hidden);
+ hit=slot(1);touch('touchmove',doc,135);await tick();
+ assert.ok(hit.classList.contains('drop-target'));touch('touchend',doc,135);
+ assert.ok($('transfer').open);$('transfer').querySelector('[data-close]').click();await tick();
+ assert.equal(state.cells[0][9],'59');
+ await drag('swap',true);
+ await drag('swap');
+ assert.equal($('from-next').textContent,'17:00–20:00');
+ assert.equal($('to-next').textContent,'17:00–21:00');
+ // A conflicting write closes the stale dialog and reads the latest roster.
+ revision++;state.cells[1][9]=state.published.cells[1][9]='';
+ $('transfer-submit').click();await tick();
+ assert.equal($('transfer').open,false);assert.equal(slot(1).textContent,'');
+ await drag('cover');assert.equal($('from-next').textContent,'No shift');
+ const beforeCover=revision;
+ omitHoursReceipt=true;$('transfer-submit').click();await tick();omitHoursReceipt=false;
+ assert.equal(revision,beforeCover+1);assert.equal(slot(1).textContent,'5-9');
+ assert.equal($('transfer').open,false);assert.equal(doc.querySelectorAll('.transfer-success').length,0);
+ assert.equal(slot(0).textContent,'');
+ state.transfers.push({from:0,to:1,col:9,source:'59',target:'58',status:'pending'});
+ await fixture('58');await drag('swap');
+ const history=clone(state.transfers),beforeSwap=revision;
+ $('transfer-submit').click();$('transfer-submit').click();await tick();
+ assert.equal(revision,beforeSwap+1);assert.deepEqual(state.transfers.slice(0,-1),history);
+ assert.equal(state.cells[0][9],'58');assert.equal(state.published.cells[1][9],'59');
+ assert.equal(doc.querySelectorAll('.transfer-success').length,2);
+ console.log('Drag and touch, cancellation, restrictions, stale revision, lost receipt, history, swap and cover passed');
+ await fixture('unavailable');
+ await drag('check');$('transfer-submit').click();assert.equal($('confirm').open,true);assert.ok($('confirm-text').textContent.includes('agreed'));assert.equal(state.cells[0][9],'59');
  $('confirm').querySelector('[data-close]').click();assert.equal(state.cells[0][9],'59');assert.equal(state.cells[1][9],'unavailable');
- window.testSwap();$('transfer-submit').click();$('confirm-action').click();await new Promise(r=>setTimeout(r,400));
+ await drag('check');$('transfer-submit').click();$('confirm-action').click();await new Promise(r=>setTimeout(r,400));
  assert.equal(state.cells[0][9],'unavailable');assert.equal(state.cells[1][9],'59');assert.equal(state.published.cells[1][9],'59');assert.equal(state.transfers.at(-1).availabilityConfirmed,true);
  assert.equal(window.document.querySelector('[data-row="1"][data-col="9"]').textContent,'5-9');
  window.document.querySelector('[data-row="1"][data-col="9"]').click();
