@@ -65,7 +65,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
 .notice-message { white-space:pre-line; overflow-wrap:anywhere; font-size:13px; line-height:1.45 }
 .notice-link-text { color:var(--notice-muted); font-size:12px }
 #hubNotices small { color:var(--notice-muted); font-size:11px }
-#hubNotices .announcement-event-time { color:#264f62; font-size:15px; font-weight:650; font-variant-numeric:tabular-nums }
+#hubNotices .announcement-event-time { color:#264f62; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums }
 #hubNotices .notice-empty,.notice-info,.notice-list-label { margin:0; padding:6px 0; color:var(--notice-muted); font-size:13px }
 .announcement-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 0 9px; color:var(--notice-muted); font-size:13px }
 .announcement-toolbar:has([data-active-count]:empty) { justify-content:flex-end }
@@ -165,7 +165,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
 
 /* Announcement cards and the General editor */
 #hubNotices li[data-announcement] .announcement-card-heading strong {
- font-size:15px; font-weight:700; line-height:1.35;
+ font-size:15px; font-weight:600; line-height:1.35;
 }
 #hubNotices .announcement-card-heading small:not(.announcement-event-time) { font-size:13px }
 #hubNotices li[data-announcement]:not(:has(.announcement-event-time)) .announcement-detail-body p {
