@@ -42,6 +42,10 @@ html:has(#hubNotices[open]) { overflow:hidden }
  outline-color:white; outline-offset:-4px;
 }
 @media(max-width:350px){#hubNotices .notice-tabs [role="tab"]{font-size:12px}}
+/* Keep the two feeds aligned. The editor still sizes to its content and keyboard. */
+#hubNotices:has(.notice-tabs:not([hidden])) { height:min(75dvh,var(--notice-room,75dvh)) }
+#hubNotices:has(.notice-tabs:not([hidden])) .notice-shell { height:100% }
+#hubNotices:has(.notice-tabs:not([hidden])) .notice-scroll { flex:1 1 auto }
 .notice-scroll section { margin:0 }
 .notice-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:0 16px 5px }
 #hubNotices :is([role="tabpanel"],[data-compose]):not([hidden]) { animation:notice-show .18s ease both }
