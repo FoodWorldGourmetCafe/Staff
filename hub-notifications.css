@@ -156,3 +156,15 @@ html:has(#hubNotices[open]) { overflow:hidden }
 @media(prefers-reduced-motion:reduce) {
  #hubNotices,#hubNotices::backdrop,#hubNotices * { animation:none!important; transition:none!important }
 }
+
+/* Announcement cards and the General editor */
+#hubNotices li[data-announcement] .announcement-card-heading strong {
+ font-size:15px; font-weight:700; line-height:1.35;
+}
+#hubNotices .announcement-card-heading small:not(.announcement-event-time) { font-size:13px }
+#hubNotices li[data-announcement]:not(:has(.announcement-event-time)) .announcement-detail-body p {
+ font-size:16px; line-height:1.6; font-weight:400; color:#18344f;
+}
+#hubNotices form [data-general-fields] input[name="expiry"] {
+ width:55%; min-width:min(165px,100%); justify-self:start;
+}
