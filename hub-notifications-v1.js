@@ -140,28 +140,90 @@
  function announcementDate(day) {
    return shortDate.format(new Date(day+'T00:00:00Z'));
  }
+ const feed = document.getElementById('noticeFeed');
+ const announcementFeed = document.getElementById('announcementFeed');
+ const tabBar = panel.querySelector('.notice-tabs');
+ function syncFeedLayout() {
+   panel.toggleAttribute('data-staff-feed', !admin);
+   tabBar.hidden = !admin || Boolean(compose);
+   feed.setAttribute('role', admin ? 'tabpanel' : 'region');
+   feed.setAttribute('aria-labelledby', admin ? 'noticeTab' : 'noticeTitle');
+   if (!admin) {
+     activeTab = 'notices';
+     feed.hidden = false;
+     announcementFeed.hidden = true;
+     for (const button of tabs) {
+       const selected = button.dataset.tab === 'notices';
+       button.setAttribute('aria-selected', String(selected));
+       button.tabIndex = selected ? 0 : -1;
+     }
+   }
+ }
+ function tourText(item) {
+   const counts = [
+     [item.guests, 'guest'], [item.drivers, 'driver'], [item.meals, 'meal']
+   ].map(([n, label]) => n+' '+label+(n===1?'':'s'));
+   return 'Tour Group · '+announcementDate(item.event_date)+' · '+item.arrival.slice(0,5)
+     +'\n'+counts[0]+' + '+counts[1]+' · '+counts[2];
+ }
+ function appendStaffDetails(content, item, created) {
+   if (item?.notes?.trim()) content.append(element('span',item.notes,'notice-body'));
+   if (item?.kind==='general') {
+     const dates = element('span',undefined,'notice-dates');
+     const expiry = element('time','Expires '+announcementDate(item.event_date),'notice-expiry');
+     expiry.dateTime = item.event_date;
+     if (created) dates.append(created);
+     dates.append(expiry);
+     content.append(dates);
+   } else if (created) content.append(created);
+ }
+ function appendEarlierAnnouncement(list, item) {
+   // These announcements have no notice in the current snapshot. Do not invent an unread ID.
+   const row = element('li'), block = element('div',undefined,'notice-row earlier-announcement');
+   row.dataset.linkedAnnouncement = item.id;
+   const content = element('span',undefined,'notice-row-content');
+   content.append(element('strong','Active announcement'),
+     element('span',item.kind==='tour'?tourText(item):item.title,'notice-message'));
+   appendStaffDetails(content,item);
+   block.append(icon(artwork.bulletin),content);
+   row.append(block);
+   list.append(row);
+ }
  function renderNotices() {
    const list = find('notice-list');
    const oldFocus = document.activeElement?.dataset.noticeId;
    list.replaceChildren();
    const visible=visibleNotices();
-   if (!visible.length) list.append(element('li',loaded?'No notifications yet.':'Loading…','notice-empty'));
+   // Newest first. Only the latest notice for an ID gets the current title, notes and expiry.
+   const remaining = new Map();
+   if (!admin) for (const a of announcements) {
+     if (active(a) && !a.cancelled_at) remaining.set(a.id,a);
+   }
+   if (!visible.length && !remaining.size) list.append(element('li',loaded?'No notifications yet.':'Loading…','notice-empty'));
    for (const item of visible) {
      const row = element('li'), button = element('button',undefined,'notice-row');
      button.type = 'button';
      button.dataset.noticeId = item.id;
      button.toggleAttribute('data-unread',unread(item));
      const content=element('span',undefined,'notice-row-content');
-     const message=item.kind==='published'&&item.week_start
+     const linked = remaining.get(item.announcement_id);
+     const current = linked && (item.kind==='announcement_new' || item.kind==='announcement_updated');
+     if (linked) remaining.delete(item.announcement_id);
+     if (current) row.dataset.linkedAnnouncement = linked.id;
+     let message=item.kind==='published'&&item.week_start
        ? `Week of ${formatDate(item.week_start)} · ${item.message}` : item.message;
      const tourSummary=isTourSummary(item);
-     const opensAnnouncement=Boolean(item.announcement_id && !tourSummary);
+     if (current) message=linked.kind==='tour'?tourText(linked):linked.title;
+
+     const opensAnnouncement=Boolean(admin && item.announcement_id && !tourSummary);
      content.append(element('strong',titles[item.kind] || 'Notification'));
      content.append(element('span',message,'notice-message'));
      if (opensAnnouncement) {
        content.append(element('span',item.kind==='announcement_cancelled'?'View cancellation':'View announcement','notice-link-text'));
      }
-     content.append(element('small',timestamp.format(new Date(item.created_at))));
+     const created = element('small',timestamp.format(new Date(item.created_at)));
+     if (current) appendStaffDetails(content,linked,created);
+     else content.append(created);
      button.append(icon(artwork[item.announcement_id?'bulletin':'roster']),content);
      if (opensAnnouncement) button.append(icon('m9 6 6 6-6 6'));
      button.onclick = () => {
@@ -172,6 +234,7 @@
      list.append(row);
      if (oldFocus===String(item.id)) button.focus({preventScroll:true});
    }
+   for (const a of remaining.values()) appendEarlierAnnouncement(list,a);
  }
  const active = item => Date.parse(item.expires_at) > Date.now();
  function setExpanded(button, details, open) {
@@ -251,6 +314,11 @@
    const focusedId = focused?.dataset.announcement;
    const focusedControl = focused && [...document.activeElement.attributes].find(attr=>attr.name.startsWith('data-'))?.name;
    list.replaceChildren(); history.replaceChildren();
+   if (!admin) {
+     find('history').hidden=true;
+     scheduleExpiry();
+     return;
+   }
    for (const item of announcements) {
      if (active(item)) list.append(announcementRow(item));
      else if (admin && item.kind!=='tour') history.append(announcementRow(item));
@@ -279,7 +347,7 @@
    },Math.min(2147483647,next-now+25));
  }
  function setTab(tab) {
-   if (compose || mutationBusy) return;
+   if (compose || mutationBusy || (!admin && tab!=='notices')) return;
    scrollByTab[activeTab] = scroll.scrollTop;
    activeTab = tab;
    for (const button of tabs) {
@@ -300,6 +368,21 @@
    if (!announcementKey.test(id)) return;
    pendingLink = {id,cancelled,noticeId};
    if (compose || mutationBusy) return;
+   // Phone notifications open the linked item in the staff list, even after it leaves the last 50 notices.
+   if (!admin) {
+     if (!loaded) return;
+     pendingLink = undefined;
+     const rows = Array.from(find('notice-list').children);
+     const linked = rows.find(row=>row.dataset.linkedAnnouncement===id);
+     const notice = notices.find(n=>n.announcement_id===id && String(n.id)===String(noticeId));
+     const target = linked || (notice && rows.find(row=>row.firstElementChild?.dataset.noticeId===String(notice.id)));
+     if (target) {
+       const top = scroll.scrollTop + target.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+       scroll.scrollTo({top:Math.max(0,top),behavior:reduced.matches?'instant':'smooth'});
+     }
+     if (!linked) toast(cancelled?'This announcement was cancelled.':'This announcement has expired or been deleted.');
+     return;
+   }
    setTab('announcements');
    const info = find('announcement-info');
    if (!loaded) {
@@ -366,6 +449,8 @@
      const announcementsChanged = roleChanged || JSON.stringify(announcements)!==JSON.stringify(data.announcements);
      admin = data.admin;
      if (roleChanged) {
+       if (!admin && compose) closeEditor();
+       syncFeedLayout();
        loadReads();
        syncPushRole();
      }
@@ -373,7 +458,7 @@
      badgeSnapshotAt=Number(data.badge_at)||Date.now();
      notices = data.notices;
      announcements = data.announcements;
-     if (noticesChanged) renderNotices();
+     if (noticesChanged || (!admin && announcementsChanged)) renderNotices();
      announcementsDirty ||= announcementsChanged;
      if (announcementsDirty && !mutationBusy) renderAnnouncements();
      else scheduleExpiry();
@@ -406,6 +491,7 @@
    if (channel) { db.removeChannel(channel); channel=undefined; }
    if (compose) closeEditor();
    loaded=admin=false; notices=[]; announcements=[]; expanded.clear(); stockSeen.clear(); deletion=undefined;
+   syncFeedLayout();
    updateBell(); renderNotices(); renderAnnouncements();
    setTimeout(()=>{
      if (version!==generation) return;
@@ -465,8 +551,8 @@
    for (const key of ['back','publish']) find(key).hidden=true;
    for (const key of ['close','push-settings']) find(key).hidden=false;
    document.getElementById('noticeTitle').textContent='Notifications';
-   panel.querySelector('.notice-tabs').hidden=false;
-   document.getElementById('announcementFeed').hidden=false;
+   syncFeedLayout();
+   announcementFeed.hidden=!admin;
    scroll.scrollTop=scrollByTab.announcements || 0;
    position();
    if (previous?.returnFocus?.isConnected) previous.returnFocus.focus({preventScroll:true});
@@ -616,6 +702,7 @@
      panel.close();
    },reduced.matches?0:305);
  }
+ syncFeedLayout();
  bell.onclick=()=>openNotices();
  find('close').onclick=closeNotices;
  find('new').onclick=()=>openEditor();
