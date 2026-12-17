@@ -30,9 +30,18 @@ html:has(#hubNotices[open]) { overflow:hidden }
 .notice-heading { display:flex; flex:none; align-items:center; justify-content:space-between; gap:6px; padding:13px 14px 7px 18px; border:0 }
 .notice-heading h2 { margin:0; flex:1; color:inherit; font:650 24px/1.2 system-ui,sans-serif; letter-spacing:-.02em }
 #hubNotices [data-back]:not([hidden]),#hubNotices [data-close]:not([hidden]) { display:grid; place-items:center; min-width:34px; min-height:36px; padding:0 }
-.notice-tabs,.announcement-types { display:flex; flex:none; gap:4px; align-items:center; flex-wrap:wrap; margin:0 16px 8px }
-#hubNotices :is([role="tab"],[data-kind]) { padding:7px 13px; color:var(--notice-muted) }
-#hubNotices :is([aria-selected="true"],[data-kind][aria-pressed="true"]) { background:#edf0ec; color:#19343d }
+.notice-tabs,.announcement-types { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); flex:none; align-items:center; margin:0 16px 8px; padding:3px; border-radius:12px; background:#eaf2f5 }
+#hubNotices :is(.notice-tabs,.announcement-types) button {
+ min-height:36px; padding:6px 2px; border-radius:9px; color:#456979; font-weight:600; background:transparent;
+}
+#hubNotices .announcement-types [data-kind] { padding-inline:8px }
+#hubNotices :is(.notice-tabs,.announcement-types) button:is([aria-selected="true"],[aria-pressed="true"]) {
+ background:#24506a; color:white; font-weight:700; box-shadow:0 1px 3px #17364321;
+}
+#hubNotices :is(.notice-tabs,.announcement-types) button:is([aria-selected="true"],[aria-pressed="true"]):focus-visible {
+ outline-color:white; outline-offset:-4px;
+}
+@media(max-width:350px){#hubNotices .notice-tabs [role="tab"]{font-size:12px}}
 .notice-scroll section { margin:0 }
 .notice-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:0 16px 5px }
 #hubNotices :is([role="tabpanel"],[data-compose]):not([hidden]) { animation:notice-show .18s ease both }
@@ -106,14 +115,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-footer { padding-block:4px 8px }
 #hubNotices[data-keyboard] .announcement-types { position:static }
 
-#hubNotices .announcement-types {
- position:sticky; top:0; z-index:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
- padding:3px; margin:0; border-radius:12px; background:#eaf2f5;
-}
-#hubNotices [data-kind] { min-height:36px; padding:6px 8px; border-radius:9px; font-size:13px }
-#hubNotices [data-kind][aria-pressed="true"] {
- color:#123a4e; background:#fff; box-shadow:0 1px 3px #17364321;
-}
+#hubNotices .announcement-types { position:sticky; top:0; z-index:1; margin:0 }
 #hubNotices fieldset { display:grid; gap:11px; min-width:0; margin:0; padding:0; border:0 }
 #hubNotices form label { display:grid; gap:4px; min-width:0; color:#345665; font-size:13px; font-weight:600 }
 #hubNotices form :is(input,textarea) {
