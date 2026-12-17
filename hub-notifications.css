@@ -62,9 +62,12 @@ html:has(#hubNotices[open]) { overflow:hidden }
 .notice-row svg:first-child,.announcement-toggle svg:first-child { color:#456979 }
 .notice-row svg:last-child,.announcement-toggle svg:last-child { color:#57727b }
 .notice-row[data-unread]::before { content:""; position:absolute; top:7px; left:1px; width:6px; height:6px; border-radius:50%; background:#7696ac }
-.notice-message,.notice-body { white-space:pre-line; overflow-wrap:anywhere; font-size:13px; line-height:1.45 }
+#hubNotices .notice-row-content { font-size:14px }
+#hubNotices .notice-row-content strong { font-weight:600 }
+.notice-message,.notice-body { white-space:pre-line; overflow-wrap:anywhere; line-height:1.45 }
 .notice-link-text { color:var(--notice-muted); font-size:12px }
-#hubNotices small,#hubNotices .notice-expiry { color:var(--notice-muted); font-size:11px }
+#hubNotices small,#hubNotices .notice-expiry { color:var(--notice-muted) }
+#hubNotices .notice-row-content small,#hubNotices .notice-expiry { font-size:12px }
 #hubNotices .announcement-event-time { color:#264f62; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums }
 #hubNotices .notice-empty,.notice-info,.notice-list-label { margin:0; padding:6px 0; color:var(--notice-muted); font-size:13px }
 .announcement-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 0 9px; color:var(--notice-muted); font-size:13px }
