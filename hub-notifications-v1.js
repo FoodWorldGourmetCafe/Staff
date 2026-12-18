@@ -5,6 +5,7 @@
  const tabs = [...panel.querySelectorAll('[role="tab"]')];
  const scroll = find('scroll');
  const form = find('announcement-form');
+ const discard = document.getElementById('discardAnnouncement');
  const fields = form.elements;
  const push = find('push');
  const pushStatus = find('push-status');
@@ -501,7 +502,8 @@
  }
 
  function updatePublishButton() {
-   find('publish').disabled=mutationBusy || (Boolean(compose) && !form.matches(':valid'));
+   const incomplete=fields.kind.value==='general' && (!fields.title.value.trim() || !fields.notes.value.trim());
+   find('publish').disabled=mutationBusy || (Boolean(compose) && (incomplete || !form.matches(':valid')));
  }
  function updateFields() {
    const tour=fields.kind.value==='tour';
@@ -532,6 +534,9 @@
      fields.arrival.value='12:00';
    }
    updateFields();
+   if (find('retry').hidden) find('toast').textContent='';
+   compose.initial=editorValues();
+   panel.setAttribute('data-editing','');
    find('form-error').textContent='';
    document.getElementById('noticeTitle').textContent=item?'Edit announcement':'New announcement';
    find('publish').textContent=item?'Save changes':'Publish';
@@ -539,12 +544,32 @@
    panel.querySelector('.notice-tabs').hidden=true;
    find('compose').hidden=false;
    for (const key of ['back','publish']) find(key).hidden=false;
-   for (const key of ['close','push-settings']) find(key).hidden=true;
+   find('push-settings').hidden=true;
    scroll.scrollTop=0;
    document.getElementById('noticeTitle').focus({preventScroll:true});
    position();
  }
+ function editorValues() {
+   // Include inactive fields so switching type cannot hide unsaved edits.
+   return JSON.stringify([...form.querySelectorAll('input,textarea')].map(field=>field.value));
+ }
+ function requestExit(closePanel=false) {
+   if (mutationBusy || discard.open) return;
+   if (compose && compose.initial!==editorValues()) {
+     compose.closePanel=closePanel;
+     discard.showModal();
+     return;
+   }
+   if (closePanel) closeNotices(); else closeEditor();
+ }
+ discard.querySelector('button').onclick=()=>discard.close();
+ discard.querySelector('[data-discard]').onclick=()=>{
+   discard.close();
+   if (compose?.closePanel) closeNotices(); else if (compose) closeEditor();
+ };
  function closeEditor() {
+   if (discard.open) discard.close();
+   panel.removeAttribute('data-editing');
    const previous=compose;
    compose=undefined;
    find('compose').hidden=true;
@@ -588,7 +613,7 @@
  }
  form.onsubmit=async event=>{
    event.preventDefault();
-   if (!admin || !compose || mutationBusy) return;
+   if (!admin || !compose || mutationBusy || discard.open || !form.reportValidity()) return;
    const chosen=compose, version=generation, tour=fields.kind.value==='tour';
    const payload={
      p_id:chosen.id,p_revision:chosen.revision,p_kind:fields.kind.value,p_title:tour?null:fields.title.value,
@@ -604,7 +629,7 @@
    find('form-error').textContent='';
    try {
      const {data,error}=await db.rpc('hub_save_announcement',payload);
-     if (version!==generation) return;
+     if (version!==generation || chosen!==compose || !admin) return;
      if (error || !data) throw error || Error('The server did not confirm the save.');
      setMutationBusy(false);
      closeEditor();
@@ -612,7 +637,10 @@
      toast(chosen.revision?'Changes saved.':'Announcement published.');
      if (!channel) refreshSoon();
    } catch (error) {
-     if (version===generation) find('form-error').textContent=error.message || 'Could not save. Try again.';
+     if (version===generation && chosen===compose) {
+       find('form-error').textContent=error.message || 'Could not save. Try again.';
+       scroll.scrollTop=scroll.scrollHeight;
+     }
      if (error.code==='40001') refreshSoon();
    } finally { setMutationBusy(false); }
  };
@@ -661,6 +689,10 @@
    const keyboard=Boolean(compose && navigator.maxTouchPoints && view?.scale===1
      && (editing || panel.hasAttribute('data-keyboard')) && fullHeight-viewHeight>100);
    const bottomGap=keyboard?16:8;
+   if (compose) {
+     panel.style.setProperty('--editor-top',viewTop+'px');
+     panel.style.setProperty('--editor-height',viewHeight+'px');
+   }
    panel.toggleAttribute('data-keyboard',keyboard);
    panel.style.setProperty('--notice-top',(viewTop+8)+'px');
    panel.style.setProperty('--notice-bottom',Math.max(bottomGap,innerHeight-viewTop-viewHeight+bottomGap)+'px');
@@ -704,11 +736,14 @@
  }
  syncFeedLayout();
  bell.onclick=()=>openNotices();
- find('close').onclick=closeNotices;
+ find('close').onclick=()=>requestExit(true);
  find('new').onclick=()=>openEditor();
- find('back').onclick=closeEditor;
+ find('back').onclick=()=>requestExit();
  find('retry').onclick=()=>refreshSoon(0);
- form.addEventListener('input',updatePublishButton);
+ form.addEventListener('input',()=>{
+   find('form-error').textContent='';
+   updatePublishButton();
+ });
  form.addEventListener('click',event=>{
    const field=event.target;
    if (!field.matches('input[type="date"],input[type="time"]') || !field.showPicker) return;
@@ -720,6 +755,7 @@
  });
  for (const button of form.querySelectorAll('[data-kind]')) button.onclick=()=>{
    fields.kind.value=button.dataset.kind;
+   find('form-error').textContent='';
    updateFields();
  };
  for (const [index,button] of tabs.entries()) {
@@ -734,13 +770,13 @@
  panel.oncancel=event=>{
    event.preventDefault();
    if (mutationBusy) return;
-   if (compose) closeEditor(); else closeNotices();
+   requestExit(!compose);
  };
  panel.onclose=()=>{ bell.setAttribute('aria-expanded','false'); bell.focus({preventScroll:true}); };
  // Use the backdrop as a dismiss target, without dismissing a gesture that began in the panel.
  let pressedBackdrop=false;
  panel.onpointerdown=event=>{pressedBackdrop=event.target===panel;};
- panel.onclick=event=>{if (pressedBackdrop && event.target===panel) closeNotices();};
+ panel.onclick=event=>{if (pressedBackdrop && event.target===panel) requestExit(true);};
  window.addEventListener('resize',position);
  window.visualViewport?.addEventListener('resize',position);
  window.visualViewport?.addEventListener('scroll',position);

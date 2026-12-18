@@ -132,7 +132,9 @@ for(const file of ['index.html']){
  
 
  assert.equal($('staff-rename-open').hidden,false);
- const beforeRename=clone(state);staffToggle.click();$('staff-rename-open').click();assert.equal($('staff-new-name').value,'Alice');assert.equal(staffToggle.getAttribute('aria-expanded'),'false');
+ const beforeRename=clone(state);staffToggle.click();$('staff-rename-open').click();
+ assert.equal($('staff-rename-select').value,'');assert.equal($('staff-new-name').value,'');
+ $('staff-rename-select').value='0';$('staff-rename-select').onchange();assert.equal($('staff-new-name').value,'Alice');assert.equal(staffToggle.getAttribute('aria-expanded'),'false');
  $('staff-new-name').value='Bob';await $('staff-manager-form').onsubmit({preventDefault(){}});assert.ok($('staff-manager-error').textContent.includes('already'));assert.equal(directory[0].name,'Alice');
  $('staff-new-name').value='Alice Smith';await $('staff-manager-form').onsubmit({preventDefault(){}});assert.equal(directory[0].name,'Alice Smith');assert.equal($('staff-manager').open,false);assert.deepEqual(state,beforeRename);assert.ok($('table-body').textContent.includes('Alice Smith'));
  state.transfers.push({from:0,to:1,col:11,source:'59',target:'',status:'pending'});await window.testLoad();
@@ -462,7 +464,19 @@ for(const file of ['index.html']){
  membershipWeek=originalWeek;await window.testSetWeek(prior.toISOString().slice(0,10));$('staff-add-open').click();$('staff-new-name').value='New Employee';await $('staff-manager-form').onsubmit({preventDefault(){}});
  assert.ok(!$('table-body').textContent.includes('New Employee'));await window.testSetWeek(originalWeek);assert.ok($('table-body').textContent.includes('New Employee'));
  await window.testSetWeek(prior.toISOString().slice(0,10));assert.ok(!$('table-body').textContent.includes('New Employee'));assert.ok(!window.testExport().some(row=>row[0]==='New Employee'));
- await window.testSetWeek(originalWeek);const hoursBeforeRemoval=$('grand-total').textContent;$('staff-remove-open').click();$('staff-remove-select').value='0';await $('staff-manager-form').onsubmit({preventDefault(){}});assert.ok($('table-body').textContent.includes('Alice Smith'));assert.equal($('grand-total').textContent,hoursBeforeRemoval);assert.ok(window.testExport().some(row=>row[0]==='Alice Smith'));
+ await window.testSetWeek(originalWeek);const hoursBeforeRemoval=$('grand-total').textContent;$('staff-remove-open').click();assert.equal($('staff-remove-select').value,'');
+ $('staff-remove-select').value='0';
+ const removals=()=>calls.filter(name=>name==='staff_hub_remove_staff_v3').length;
+ const beforeRemoval=removals();
+ await $('staff-manager-form').onsubmit({preventDefault(){}});
+ assert.ok($('confirm').open);assert.match($('confirm-text').textContent,/Alice Smith/);
+ assert.equal(removals(),beforeRemoval);
+ $('confirm').querySelector('[data-close]').click();
+ assert.ok($('staff-manager').open);assert.equal(removals(),beforeRemoval);
+ await $('staff-manager-form').onsubmit({preventDefault(){}});
+ $('confirm-action').click();await tick();await tick();
+ assert.equal(removals(),beforeRemoval+1);
+ assert.ok($('table-body').textContent.includes('Alice Smith'));assert.equal($('grand-total').textContent,hoursBeforeRemoval);assert.ok(window.testExport().some(row=>row[0]==='Alice Smith'));
  await window.testSetWeek(prior.toISOString().slice(0,10));assert.ok($('table-body').textContent.includes('Alice Smith'));assert.ok(window.testExport().some(row=>row[0]==='Alice Smith'));
  await window.testSetWeek(later.toISOString().slice(0,10));assert.ok(!$('table-body').textContent.includes('Alice Smith'));assert.ok($('table-body').textContent.includes('New Employee'));assert.deepEqual(state,weeklySnapshot);
  console.log(file+': full page initialization, draft submission, categorized approval, red line, mode persistence, idempotent admin message, logout, Bathroom submission and unavailable swap second confirmation passed');
