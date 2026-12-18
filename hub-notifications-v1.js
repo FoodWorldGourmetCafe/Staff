@@ -544,7 +544,7 @@
    panel.querySelector('.notice-tabs').hidden=true;
    find('compose').hidden=false;
    for (const key of ['back','publish']) find(key).hidden=false;
-   find('push-settings').hidden=true;
+   for (const key of ['close','push-settings']) find(key).hidden=true;
    scroll.scrollTop=0;
    document.getElementById('noticeTitle').focus({preventScroll:true});
    position();

@@ -98,65 +98,36 @@ html:has(#hubNotices[open]) { overflow:hidden }
 .announcement-metric-label { display:flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap }
 #hubNotices .announcement-metric-label svg { width:16px; height:16px; color:#476b78; stroke-width:1.65 }
 #hubNotices form .announcement-counts label { color:#294d59; font-size:13px; font-weight:650 }
-#hubNotices form .announcement-counts .announcement-metric-label { justify-content:center }
+#hubNotices form .announcement-counts .announcement-metric-label {
+ justify-content:flex-start;
+ /* The icon paths start about 1.5px inside their SVG boxes. */
+ padding-inline-start:calc(var(--announcement-field-radius) - 1.5px);
+}
 #hubNotices form .announcement-counts input,.announcement-detail-body dd { text-align:center }
 #hubNotices .announcement-counts input[type="number"] { appearance:textfield }
 #hubNotices .announcement-counts input::-webkit-inner-spin-button,
 #hubNotices .announcement-counts input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0 }
 #hubNotices .announcement-detail-body .announcement-metric-label { color:#294d59 }
-/* Only the composer expands. Keep notification lists at their original size. */
-#hubNotices[data-editing] {
- --editor-pad:clamp(18px,4vw,36px);
- inset:var(--editor-top,0px) 0 auto;
- width:min(780px,94vw); height:min(710px,calc(var(--editor-height,100dvh) - 32px));
- max-height:none; margin:0 auto; top:calc(var(--editor-top,0px) + max(16px,(var(--editor-height,100dvh) - 710px)/2));
- background:#fcfbf7; color:#173643; border-radius:22px;
+#hubNotices:has([data-compose]:not([hidden])) {
+ width:min(400px,calc(100vw - 16px)); border-radius:20px; background:#fbfcfc; color:#173643;
 }
-#hubNotices[data-editing]::backdrop { background:#173b5345; backdrop-filter:blur(2px) }
-#hubNotices[data-editing] .notice-shell { height:100% }
-#hubNotices[data-editing] .notice-heading { padding:16px calc(var(--editor-pad) - 8px) 18px; gap:4px }
-#hubNotices[data-editing] .notice-heading h2 { text-align:center; font-size:clamp(17px,3vw,22px); outline:none }
-#hubNotices[data-editing] .notice-heading button:not([hidden]) { min-width:44px; min-height:44px }
-#hubNotices[data-editing] .notice-heading svg { width:22px; height:22px }
-#hubNotices[data-editing] .notice-scroll { flex:1; display:flex; flex-direction:column; padding:0 var(--editor-pad) }
-#hubNotices [data-compose]:not([hidden]) { display:flex; flex-direction:column; flex:1 0 auto }
-#hubNotices form { --announcement-field-radius:11px; display:flex; flex-direction:column; flex:1; gap:20px; padding:0 0 20px }
-#hubNotices form > * { flex:none }
-#hubNotices form > label { flex:1 0 142px; grid-template-rows:auto 1fr }
-#hubNotices form .announcement-types { background:#dce6ec; border-radius:16px; padding:5px; gap:4px }
-#hubNotices form .announcement-types button[data-kind] { min-height:40px; border-radius:12px; font-size:15px; color:#526b7c }
-#hubNotices form .announcement-types button[data-kind][aria-pressed="true"] {
- background:white; color:#123b55; box-shadow:0 2px 5px #19384925; outline-color:#3c6983;
-}
-#hubNotices[data-editing] .notice-footer { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:16px var(--editor-pad) }
-#hubNotices[data-editing] [data-publish] { width:180px; min-height:46px; font-size:16px; border-radius:12px }
-@media(max-width:650px){
- #hubNotices[data-editing] {
-  top:var(--editor-top,0px); width:100%; height:var(--editor-height,100dvh); border:0; border-radius:0;
- }
- #hubNotices[data-editing] .notice-heading { padding:calc(10px + env(safe-area-inset-top)) 6px 14px }
- #hubNotices[data-editing] .notice-footer { padding:14px var(--editor-pad) calc(14px + env(safe-area-inset-bottom)); flex-direction:column }
- #hubNotices[data-editing] [data-publish] { width:100%; min-height:48px }
-}
-#hubNotices[data-keyboard][data-editing] .notice-heading { padding-block:4px }
-#hubNotices[data-keyboard][data-editing] .notice-footer { padding-block:6px }
+#hubNotices:has([data-compose]:not([hidden])) .notice-heading { padding:13px 18px 9px; justify-content:flex-start; gap:8px }
+#hubNotices:has([data-compose]:not([hidden])) .notice-heading h2 { font-size:21px }
+#hubNotices:has([data-compose]:not([hidden])) .notice-heading h2:focus { outline:none }
+#hubNotices:has([data-compose]:not([hidden])) [data-back] { min-width:36px; background:#eaf2f5 }
+#hubNotices:has([data-compose]:not([hidden])) .notice-scroll { padding:0 18px }
+#hubNotices form { --announcement-field-radius:10px; display:grid; gap:12px; padding:0 0 10px }
+#hubNotices[data-keyboard] { max-height:var(--notice-room) }
+#hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-heading { padding-block:7px 4px }
+#hubNotices[data-keyboard]:has([data-compose]:not([hidden])) .notice-footer { padding-block:4px 8px }
 #hubNotices[data-keyboard] .announcement-types { position:static }
-#discardAnnouncement {
- width:min(380px,92vw); padding:24px; border:0; border-radius:20px; background:#fcfbf7;
- color:#173643; font:15px/1.45 system-ui,sans-serif; box-shadow:0 16px 52px #173b532b;
-}
-#discardAnnouncement::backdrop { background:#13293755 }
-#discardAnnouncement h2 { font-size:20px; margin:0 }
-#discardAnnouncement div { display:flex; justify-content:flex-end; gap:8px }
-#discardAnnouncement button { font:600 14px system-ui,sans-serif; padding:8px 12px; min-height:44px; border:0; border-radius:12px; cursor:pointer; color:#173643; background:#e2ebee }
-#discardAnnouncement [data-discard] { background:#943e37; color:white }
 
 #hubNotices .announcement-types { position:sticky; top:0; z-index:1; margin:0 }
-#hubNotices fieldset { display:grid; gap:20px; min-width:0; margin:0; padding:0; border:0 }
-#hubNotices form label { display:grid; gap:7px; min-width:0; color:#254653; font-size:14px; font-weight:600 }
+#hubNotices fieldset { display:grid; gap:11px; min-width:0; margin:0; padding:0; border:0 }
+#hubNotices form label { display:grid; gap:4px; min-width:0; color:#345665; font-size:13px; font-weight:600 }
 #hubNotices form :is(input,textarea) {
  box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:8px 10px;
- border:1px solid #a8bbc3; border-radius:var(--announcement-field-radius); background:#fff; color:#173643; font:16px system-ui,sans-serif;
+ border:1px solid #dce6ea; border-radius:var(--announcement-field-radius); background:#fff; color:#173643; font:16px system-ui,sans-serif;
 }
 #hubNotices form .announcement-schedule label { color:#345665 }
 #hubNotices form .announcement-schedule label > span { padding-inline-start:6px }
@@ -164,7 +135,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
  /* iOS can add padding outside the assigned width on native date/time inputs. */
  -webkit-appearance:none; appearance:none; display:block;
  width:100%; min-width:0; max-width:100%; padding-inline:0;
- background:white; color:#173643;
+ background:#f2f6f8; color:#173643;
  font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; text-align:center;
 }
 #hubNotices form .announcement-schedule input::-webkit-date-and-time-value {
@@ -179,14 +150,15 @@ html:has(#hubNotices[open]) { overflow:hidden }
  display:none;
 }
 #hubNotices form :is(input[type="date"],input[type="time"]) { cursor:pointer }
-#hubNotices form textarea { resize:none; min-height:110px; line-height:1.5 }
+#hubNotices form textarea { resize:vertical; min-height:72px }
 .notice-footer { display:block; text-align:left; color:var(--notice-muted); border-top:1px solid var(--notice-line); padding:5px 14px 6px; flex:none }
+#hubNotices:has([data-compose]:not([hidden])) .notice-footer { padding:9px 18px 14px; border-top:1px solid #e6edef }
 #hubNotices [data-publish] { width:100%; min-height:44px; border-radius:10px; font-size:14px }
 #hubNotices [data-publish]:disabled { background:#eaf0f2; color:#596c75; opacity:1 }
 .notice-footer p,.notice-toast,#hubNotices [data-form-error] { display:block; margin:2px 4px; font-size:12px; overflow-wrap:anywhere }
 .notice-footer :is([data-toast],[data-push-status]):empty,#hubNotices [data-form-error]:empty { display:none }
 @media(max-width:360px) {
- #hubNotices[data-editing] { --editor-pad:13px }
+ #hubNotices:has([data-compose]:not([hidden])) :is(.notice-heading,.notice-scroll,.notice-footer) { padding-inline:13px }
  #hubNotices .announcement-form-grid { gap:8px }
  #hubNotices .announcement-counts input { padding-inline:8px }
 }
@@ -203,7 +175,7 @@ html:has(#hubNotices[open]) { overflow:hidden }
  font-size:16px; line-height:1.6; font-weight:400; color:#18344f;
 }
 #hubNotices form [data-general-fields] input[name="expiry"] {
- width:100%; min-width:0;
+ width:55%; min-width:min(165px,100%); justify-self:start;
 }
 
 /* Staff read notifications and announcements in one list. Manager tabs and editor stay separate. */
@@ -213,3 +185,28 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #hubNotices[data-staff-feed] .earlier-announcement { font:500 13px/1.3 system-ui,sans-serif }
 #hubNotices .notice-body { white-space:pre-wrap }
 #hubNotices .notice-dates { display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 10px; justify-content:space-between }
+
+/* Only the outside of the mobile announcement editor fills the viewport.
+   Keep the previous shell width (400px minus two borders, with 8px outer margins)
+   and let the footer follow the form until the keyboard requires scrolling. */
+@media(max-width:650px) {
+ #hubNotices[open][data-editing] {
+  inset:var(--editor-top,0px) 0 auto; margin:0;
+  width:100%; height:var(--editor-height,100dvh); max-height:none;
+  padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+  border:0; border-radius:0;
+ }
+ #hubNotices[data-editing] .notice-shell {
+  width:min(398px,calc(100% - 18px)); max-height:100%; margin-inline:auto;
+ }
+}
+
+#discardAnnouncement {
+ width:min(380px,92vw); padding:24px; border:0; border-radius:20px; background:#fcfbf7;
+ color:#173643; font:15px/1.45 system-ui,sans-serif; box-shadow:0 16px 52px #173b532b;
+}
+#discardAnnouncement::backdrop { background:#13293755 }
+#discardAnnouncement h2 { font-size:20px; margin:0 }
+#discardAnnouncement div { display:flex; justify-content:flex-end; gap:8px }
+#discardAnnouncement button { font:600 14px system-ui,sans-serif; padding:8px 12px; min-height:44px; border:0; border-radius:12px; cursor:pointer; color:#173643; background:#e2ebee }
+#discardAnnouncement [data-discard] { background:#943e37; color:white }
