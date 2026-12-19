@@ -42,11 +42,13 @@ try {
   grant insert,update,select on public.staff_hub_weeks to anon,authenticated;
  `);
  for(const file of fs.readdirSync('supabase/migrations').filter(name =>
-   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears)|(?:hide|purge)_expired_tour_activity|app_badges)\.sql$/.test(name)).sort()){
+   /^20261206\d{6}_.*\.sql$|^\d{14}_staff_hub_(liquor_.*|announcements|quiet_unavailable_(?:marks|clears)|(?:hide|purge)_expired_tour_activity|app_badges|latest_badges)\.sql$/.test(name)).sort()){
    await db.exec(fs.readFileSync(`supabase/migrations/${file}`,'utf8')
      .replace(/^create extension if not exists (?:pg_net|pg_cron);\r?\n/gm,''));
  }
  await db.exec(`
+ -- Match the existing service role SELECT privilege in Supabase.
+ grant select on public.hub_announcements to service_role;
  insert into public.hub_push_devices values
  ('https://example.test/admin',gen_random_uuid(),'${admin}','',''),
  ('https://example.test/other-admin',gen_random_uuid(),'${otherAdmin}','',''),
@@ -128,6 +130,11 @@ try {
  assert.equal(staff.notices.filter(item=>item.kind==='announcement_cancelled').length,1);
  assert.deepEqual(staff.announcements.map(item=>item.id),[general]);
  assert(staff.notices.some(item=>item.kind==='published'));
+ await as('service_role');
+ const afterCancel=await scalar('public.hub_push_badge_snapshot($1)',['https://example.test/staff-one']);
+ for(const notice of staff.notices.filter(n=>n.announcement_id===tour)){
+   assert(!afterCancel.ordinary.includes(String(notice.id)));
+ }
  await as('postgres');
  await db.query("update public.hub_announcements set expires_at=now()-interval '1 minute' where id=$1",[general]);
  await as('authenticated',admin);

@@ -210,3 +210,53 @@ html:has(#hubNotices[open]) { overflow:hidden }
 #discardAnnouncement div { display:flex; justify-content:flex-end; gap:8px }
 #discardAnnouncement button { font:600 14px system-ui,sans-serif; padding:8px 12px; min-height:44px; border:0; border-radius:12px; cursor:pointer; color:#173643; background:#e2ebee }
 #discardAnnouncement [data-discard] { background:#943e37; color:white }
+#hubNotices [data-linked-announcement] .notice-row-content strong {
+ display:flex;
+ justify-content:space-between;
+ align-items:flex-start;
+ gap:6px;
+}
+#hubNotices [data-linked-announcement] .notice-row-content strong::after {
+ content:"Active";
+ flex:none;
+ background:#dff3e9;
+ color:#09664d;
+ border-radius:20px;
+ padding:2px 9px;
+ font:600 11px/1.35 system-ui;
+}
+
+#hubNotices .tour-date {font-weight:600}
+#hubNotices .tour-arrival {font-weight:700}
+#hubNotices .tour-counts {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+ margin:4px 0;
+}
+.tour-stat {
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:2px;
+ background:#eaf2f0;
+ border:1px solid #dae8e4;
+ border-radius:9px;
+ padding:7px 2px;
+ color:#143847;
+ font:600 12px/1.2 system-ui;
+}
+.tour-stat b {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ color:#143847;
+ font:700 18px/1.15 system-ui;
+ font-variant-numeric:tabular-nums;
+}
+#hubNotices .tour-stat b svg {width:15px;height:15px;color:#197568;stroke-width:1.7}
+@media(max-width:340px){
+ #hubNotices .tour-counts{gap:4px}
+ .tour-stat b{font-size:16px;gap:3px}
+}

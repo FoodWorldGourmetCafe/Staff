@@ -60,7 +60,27 @@
    return item.announcement_id && item.kind!=='announcement_cancelled'
      && /^Tour Group · [^\n]+\n\d+ guests? \+ \d+ drivers? · \d+ meals?$/.test(item.message);
  }
- function visibleNotices() {
+
+ function currentStaffAnnouncements() {
+   return new Map(announcements.filter(a=>!a.cancelled_at && active(a)).map(a=>[a.id,a]));
+ }
+ function latestStaffNotices(current) {
+   // The server sorts by created_at DESC, id DESC. Keep distinct groups even on the same day.
+   const seen = new Set();
+   return notices.filter(item=>{
+     if (!item.kind.startsWith('announcement_')) return true;
+     const id = item.announcement_id;
+     if (!current.has(id) || seen.has(id)) return false;
+     seen.add(id);
+     if (item.kind==='announcement_cancelled') {
+       current.delete(id);
+       return false;
+     }
+     return true;
+   });
+ }
+ function visibleNotices(current) {
+   if (!admin) return latestStaffNotices(current || currentStaffAnnouncements());
    // The snapshot is newest first, so updates and cancellations replace older tour summaries.
    const superseded = new Set();
    return notices.filter(item=>{
@@ -160,13 +180,6 @@
      }
    }
  }
- function tourText(item) {
-   const counts = [
-     [item.guests, 'guest'], [item.drivers, 'driver'], [item.meals, 'meal']
-   ].map(([n, label]) => n+' '+label+(n===1?'':'s'));
-   return 'Tour Group · '+announcementDate(item.event_date)+' · '+item.arrival.slice(0,5)
-     +'\n'+counts[0]+' + '+counts[1]+' · '+counts[2];
- }
  function appendStaffDetails(content, item, created) {
    if (item?.notes?.trim()) content.append(element('span',item.notes,'notice-body'));
    if (item?.kind==='general') {
@@ -178,13 +191,42 @@
      content.append(dates);
    } else if (created) content.append(created);
  }
+
+ function tourCounts(item){
+  const counts=element('span',undefined,'tour-counts')
+  const stats=[
+    ['Guests',item.guests,artwork.group],
+    ['Drivers',item.drivers,'M4 8l2-4h12l2 4M3 10l1-2h16l1 2v8H3zM5 18v2m14-2v2M6 13h2m8 0h2'],
+    ['Meals',item.meals,'M3 3v5q0 3 4 3t4-3V3M7 3v18M20 21V3q-5 1-5 10h5']
+  ]
+  for(const [label,value,path] of stats){
+    const stat=element('span',undefined,'tour-stat')
+    const number=element('b')
+    number.append(icon(path),String(value))
+    stat.append(number,element('span',label))
+    counts.append(stat)
+  }
+  return counts
+ }
+
+ function appendCurrentMessage(content,item) {
+   if(item.kind!=='tour'){
+     content.append(element('span',item.title,'notice-message'));
+     return;
+   }
+   const heading=element('span','Tour Group · ','notice-message');
+   const date=element('time',announcementDate(item.event_date),'tour-date');
+   const arrival=element('time',item.arrival.slice(0,5),'tour-arrival');
+   heading.append(date,' · ',arrival);
+   content.append(heading,tourCounts(item));
+ }
  function appendEarlierAnnouncement(list, item) {
    // These announcements have no notice in the current snapshot. Do not invent an unread ID.
    const row = element('li'), block = element('div',undefined,'notice-row earlier-announcement');
    row.dataset.linkedAnnouncement = item.id;
    const content = element('span',undefined,'notice-row-content');
-   content.append(element('strong','Active announcement'),
-     element('span',item.kind==='tour'?tourText(item):item.title,'notice-message'));
+   content.append(element('strong','Announcement'));
+   appendCurrentMessage(content,item);
    appendStaffDetails(content,item);
    block.append(icon(artwork.bulletin),content);
    row.append(block);
@@ -194,12 +236,8 @@
    const list = find('notice-list');
    const oldFocus = document.activeElement?.dataset.noticeId;
    list.replaceChildren();
-   const visible=visibleNotices();
-   // Newest first. Only the latest notice for an ID gets the current title, notes and expiry.
-   const remaining = new Map();
-   if (!admin) for (const a of announcements) {
-     if (active(a) && !a.cancelled_at) remaining.set(a.id,a);
-   }
+   const remaining = admin ? new Map() : currentStaffAnnouncements();
+   const visible = visibleNotices(remaining);
    if (!visible.length && !remaining.size) list.append(element('li',loaded?'No notifications yet.':'Loading…','notice-empty'));
    for (const item of visible) {
      const row = element('li'), button = element('button',undefined,'notice-row');
@@ -211,14 +249,14 @@
      const current = linked && (item.kind==='announcement_new' || item.kind==='announcement_updated');
      if (linked) remaining.delete(item.announcement_id);
      if (current) row.dataset.linkedAnnouncement = linked.id;
-     let message=item.kind==='published'&&item.week_start
+     const message=item.kind==='published'&&item.week_start
        ? `Week of ${formatDate(item.week_start)} · ${item.message}` : item.message;
      const tourSummary=isTourSummary(item);
-     if (current) message=linked.kind==='tour'?tourText(linked):linked.title;
 
      const opensAnnouncement=Boolean(admin && item.announcement_id && !tourSummary);
      content.append(element('strong',titles[item.kind] || 'Notification'));
-     content.append(element('span',message,'notice-message'));
+     if (current) appendCurrentMessage(content,linked);
+     else content.append(element('span',message,'notice-message'));
      if (opensAnnouncement) {
        content.append(element('span',item.kind==='announcement_cancelled'?'View cancellation':'View announcement','notice-link-text'));
      }
