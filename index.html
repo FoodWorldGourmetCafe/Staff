@@ -608,17 +608,10 @@ html:root body #liquorStock .liquor-tabs button[aria-pressed=true],html:root bod
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--gel-card:#eaf2f6;--gel-pane:#dce8ed;--gel-selected:#fff}}
 
 html:root body .hub-header :is(.brand-art,.header-tools,.hub-nav){isolation:isolate;position:relative}
-html:root body .hub-header :is(.brand-art,.header-tools,.hub-nav)[data-lens]{backdrop-filter:var(--lens-filter) blur(2.5px) saturate(135%)}
+html:root body .hub-header :is(.brand-art,.header-tools)[data-lens]{backdrop-filter:var(--lens-filter) blur(2.5px) saturate(135%)}
 html:root body .hub-header .hub-nav a{position:relative;z-index:1;color:#223e4d}
 html:root body .hub-header .hub-nav a[aria-current=page]{color:#102f3e;background:var(--gel-selected)!important;box-shadow:var(--gel-shadow)}
-html:root body .hub-header .hub-nav[data-slider] a[aria-current=page]{background:transparent!important;box-shadow:none}
-html:root body .hub-header .hub-nav[data-slider]::before{
- content:"";pointer-events:none;position:absolute;left:0;top:var(--ly);width:var(--lw);height:var(--lh);transform:translateX(var(--lx));
- border-radius:100px;background:var(--gel-selected);box-shadow:var(--gel-shadow);z-index:0
-}
-@media(prefers-reduced-motion:no-preference){
- html:root body .hub-header .hub-nav[data-slider]::before{transition:transform .36s cubic-bezier(.22,1.23,.34,1),width .30s cubic-bezier(.22,1.18,.3,1)}
-}
+
 html:root body .hub-header .header-tools button.admin-avatar{background:transparent!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 html:root body .hub-header .header-tools button.admin-avatar:is(:hover,[aria-expanded=true]){background:var(--gel-selected)!important;box-shadow:var(--gel-shadow)!important}
 html:root body .hub-header .hub-nav a:not([aria-current=page]):hover{background:#ffffff32!important}
@@ -663,10 +656,10 @@ html:root body .hub-header .hub-nav.lensEdge[data-fluid] {
 }
 html:root body .hub-header .hub-nav[data-fluid].lensEdge::after{padding:1px;opacity:.67;z-index:0}
 html:root body .hub-header .hub-nav[data-fluid] .specular{z-index:0;opacity:.35}
-html:root body .hub-header .hub-nav[data-fluid][data-slider]::before{display:none}
+
 html:root body .hub-header .hub-nav[data-fluid] a,
 html:root body .hub-header .hub-nav[data-fluid] a:not([aria-current=page]):hover,
-html:root body .hub-header .hub-nav[data-fluid][data-slider] a[aria-current=page]{
+html:root body .hub-header .hub-nav[data-fluid] a[aria-current=page]{
  background:transparent!important;box-shadow:none!important;scale:1;z-index:2;
  transition:color .09s;-webkit-user-drag:none;color:#233f4d;
 }
@@ -675,14 +668,14 @@ html:root body .hub-header .hub-nav[data-fluid] a:focus-visible{outline:2px soli
 html:root body .hub-header .hub-nav[data-held] a{cursor:grabbing}
 .hub-nav .fluid-thumb{display:none}
 .hub-nav[data-fluid] .fluid-thumb{
- display:block;pointer-events:none;position:absolute;z-index:1;left:0;top:var(--ly);height:var(--lh);
+ display:block;pointer-events:none;position:absolute;z-index:1;left:0;will-change:transform;
  border-radius:999px;box-sizing:border-box;
  background:
- radial-gradient(ellipse 42% 36% at var(--ray,24%) 0%,#fffffff0,transparent),
- radial-gradient(ellipse 55% 36% at calc(100% - var(--ray,24%)) 108%,#ffffffe3,transparent),
+ radial-gradient(ellipse 42% 36% at 35% 0%,#fffffff0,transparent),
+ radial-gradient(ellipse 55% 36% at calc(100% - 35%) 108%,#ffffffe3,transparent),
  linear-gradient(161deg,#ffffff9e 2%,#f6fdff42 45%,#c3e5f144 69%,#f9ffff94);
  box-shadow:inset 0 1px 1px #fff,inset 1px 0 2px #fffe,inset -1px -1px 1px #fff9,inset 0 -3px 6px #9ecfdf66,0 1px 2px #08385421,0 3px 8px -2px #14476345;
- transition:box-shadow .24s;
+
 }
 .hub-nav[data-fluid] .fluid-thumb:before,.hub-nav[data-fluid] .fluid-thumb:after{
  content:"";position:absolute;inset:0;border-radius:inherit;
@@ -692,14 +685,11 @@ html:root body .hub-header .hub-nav[data-held] a{cursor:grabbing}
  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude
 }
 .hub-nav[data-fluid] .fluid-thumb:after{
- background:radial-gradient(ellipse 48% 74% at var(--ray,30%) -16%,#fff,transparent),
+ background:radial-gradient(ellipse 48% 74% at 35% -16%,#fff,transparent),
  linear-gradient(165deg,#ffffff4d,#ffffff05 46%,#8dc4de44 67%,#fff7);
  opacity:0;transition:opacity .18s
 }
-.hub-nav[data-held] .fluid-thumb{
- box-shadow:inset 0 1px 1px white,inset 2px 0 3px #fffe,inset -2px -1px 2px #fffe,inset 0 -4px 8px #70bad955,0 2px 3px #113d5933,0 9px 15px -4px #184e6d54;
-}
-.hub-nav[data-held] .fluid-thumb:after{opacity:1}
+
 @media(prefers-reduced-motion:reduce){.hub-nav[data-fluid] .fluid-thumb,.hub-nav[data-fluid] .fluid-thumb:after{transition:none}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
  html:root body .hub-header .hub-nav.lensEdge[data-fluid]{background:#d4e3ec!important}
@@ -713,9 +703,7 @@ html:root body .hub-header .hub-nav.lensEdge[data-optic] {
  box-shadow:inset 0 1px 1px #27465813,inset 0 -1px 1px #ffffff56,0 1px 2px #2f485915,0 6px 18px -9px #19394c42!important;
  -webkit-backdrop-filter:blur(17px) saturate(142%);backdrop-filter:blur(17px) saturate(142%);
 }
-html:root body .hub-header .hub-nav.lensEdge[data-optic][data-lens] {
- backdrop-filter:var(--lens-filter) blur(9px) saturate(138%);
-}
+
 html:root body .hub-header .hub-nav.lensEdge[data-optic]::after {
  opacity:.91;padding:1px;
  background:radial-gradient(ellipse 66px 26px at var(--shine-x,18%) 0%,#ffffffd6,transparent),
@@ -728,35 +716,31 @@ html:root body .hub-header .hub-nav.lensEdge[data-optic] a{
 html:root body .hub-header .hub-nav.lensEdge[data-optic] a[data-near]{color:#0064bb!important}
 .hub-nav[data-fluid][data-optic] .fluid-thumb {
  background:
-  radial-gradient(ellipse 55% 65% at var(--ray,30%) -15%,#ffffffaa,transparent),
+  radial-gradient(ellipse 55% 65% at 35% -15%,#ffffffaa,transparent),
   linear-gradient(165deg,#fcfeff96,#f0f9ff65 58%,#f8fdff80);
  box-shadow:0 .5px 1px #19344318,0 2px 5px -1px #18384925,0 4px 12px -6px #17394d22,
   inset 0 .6px .6px #ffffff73,inset 0 -1px 1px #f4fbff4f;
- transition:box-shadow .21s ease-out;
+
 }
 .hub-nav[data-fluid][data-optic] .fluid-thumb::before {
  padding:1px;
  background:
-  radial-gradient(ellipse 40% 52% at var(--ray,30%) 0%,#fffe,transparent 93%),
-  radial-gradient(ellipse 30% 68% at calc(100% - var(--ray,30%)) 100%,#fffc,transparent),
+  radial-gradient(ellipse 40% 52% at 35% 0%,#fffe,transparent 93%),
+  radial-gradient(ellipse 30% 68% at calc(100% - 35%) 100%,#fffc,transparent),
   linear-gradient(130deg,#ffffffb3 0%,#ffffff12 29%,#93aab52b 46%,#ffffff0a 74%,#ffffffd6 98%);
  opacity:.62;transition:opacity .16s;
 }
 .hub-nav[data-fluid][data-optic] .fluid-thumb::after {
  inset:1px;
  background:
-  radial-gradient(ellipse 34% 15% at var(--ray,30%) 3%,#ffffffe0,transparent),
-  radial-gradient(ellipse 48% 23% at calc(100% - var(--ray,30%)) 101%,#ffffffe6,transparent),
+  radial-gradient(ellipse 34% 15% at 35% 3%,#ffffffe0,transparent),
+  radial-gradient(ellipse 48% 23% at calc(100% - 35%) 101%,#ffffffe6,transparent),
   radial-gradient(ellipse 18% 75% at 0% 70%,#8eb3cc4f,transparent),
   radial-gradient(ellipse 15% 65% at 99% 36%,#9fbfd94f,transparent);
  box-shadow:inset 1.5px 0 2.5px #fff9,inset -1px -1px 2px #ffffffad,inset 0 -4px 7px #93bad231;
- opacity:var(--glint,.04);transition:none;
+ opacity:.04;transition:opacity .1s ease-out;
 }
-.hub-nav[data-fluid][data-optic][data-held] .fluid-thumb {
- box-shadow:0 1px 2px #1a354326,0 5px 12px -2px #15394c38,0 10px 24px -9px #24455b40,
- inset 0 1px 1px #fffe,inset 0 -1px 1px #ffffffb3;
- transition-duration:90ms;
-}
+.hub-nav[data-fluid][data-optic][data-held] .fluid-thumb::after{opacity:1}
 .hub-nav[data-fluid][data-optic][data-held] .fluid-thumb::before{opacity:1}
 @media(prefers-reduced-motion:reduce){
  html:root body .hub-header .hub-nav[data-optic] :is(a,.fluid-thumb),.hub-nav[data-fluid][data-optic] .fluid-thumb::before{transition:none}
@@ -788,13 +772,13 @@ html:root body.roster-visible #rosterView[data-diffuse]::before{
 html:root body .hub-header .hub-nav.lensEdge[data-optic]{
  background:linear-gradient(148deg,#f5fcff29,#73a1b812 59%,#e4f7fc1a)!important;
  box-shadow:inset 0 1px 1px #23465d11,inset 0 -1px 1px #ffffff70,0 1px 2px #1c3d4d12,0 7px 19px -11px #23455c4a!important;
- -webkit-backdrop-filter:blur(11px) saturate(127%);backdrop-filter:blur(11px) saturate(127%)
+ -webkit-backdrop-filter:blur(6px) saturate(128%);backdrop-filter:blur(6px) saturate(128%)
 }
-html:root body .hub-header .hub-nav.lensEdge[data-optic][data-lens]{backdrop-filter:var(--lens-filter) blur(5px) saturate(128%)}
+
 html:root body .hub-header .hub-nav.lensEdge[data-optic] a[data-near]{color:#005da9!important}
 .hub-nav[data-fluid][data-optic] .fluid-thumb{
- background:radial-gradient(ellipse 47% 49% at var(--ray,28%) -9%,#fffc,transparent),
- radial-gradient(ellipse 43% 30% at calc(100% - var(--ray,28%)) 105%,#ffffffac,transparent),
+ background:radial-gradient(ellipse 47% 49% at 35% -9%,#fffc,transparent),
+ radial-gradient(ellipse 43% 30% at calc(100% - 35%) 105%,#ffffffac,transparent),
  linear-gradient(155deg,#fcffff73,#ecfbff3d 56%,#f4fdff55)
 }
 .hub-nav[data-fluid][data-optic] .fluid-thumb::before{opacity:.8}
@@ -1682,8 +1666,7 @@ function fluidNavigation(nav,media){
  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
  const active=()=>links.findIndex(a=>a.getAttribute('aria-current')==='page')
  let boxes=[],hand=null,raf=0,last=0,selected=-1,near=-1,suppressUntil=0
- let x=0,w=0,v=0,vw=0,lift=0,vl=0,goal=0,width=0,ray=26
- const optical=()=>nav.hasAttribute('data-optic')
+ let x=0,w=0,v=0,vw=0,lift=0,vl=0,goal=0,width=0,baseWidth=0
  function widthAt(p){
    for(let j=1;j<boxes.length;j++){
      const a=boxes[j-1],b=boxes[j]
@@ -1694,19 +1677,19 @@ function fluidNavigation(nav,media){
    }
    return boxes[boxes.length-1].width
  }
- const enabled=()=>nav.hasAttribute('data-fluid')
  function nearest(p){
    return boxes.reduce((n,b,i)=>Math.abs(b.x-p)<Math.abs(boxes[n].x-p)?i:n,0)
  }
  function paint(){
-   const lens=optical()&&!media.matches
-   const speed=clamp(Math.abs(v)/1350,0,1)
-   const lean=media.matches?0:lens ? .125*Math.sin(speed*Math.PI*.5):Math.min(.075,Math.abs(v)/15500)
-   const sx=1+lift*(lens ? .082:.065)+lean,sy=1+lift*(lens ? .255:.19)-lean*.56
-   thumb.style.setProperty('--glint',String(lens?clamp(.04+lift*.98+speed*.6,.04,1):.04))
-   if(thumb.style.width!==w+'px')thumb.style.width=w+'px'
-   thumb.style.transform='translate3d('+(x-w/2)+'px,0,0) scale('+sx+','+sy+')'
-   thumb.style.setProperty('--ray',clamp(lens?ray+(50-ray)*(1-lift)*.38-v*.029:ray-v*.022,7,93)+'%')
+   // Keep the capsule's layout box fixed while it moves. On release, settle
+   // its radius and width exactly once, without a visible position change.
+   if(!baseWidth||(!hand&&!raf&&baseWidth!==w)){
+     baseWidth=w
+     thumb.style.width=w+'px'
+   }
+   const lean=media.matches?0:.105*Math.sin(clamp(Math.abs(v)/1350,0,1)*Math.PI*.5)
+   const sx=(1+lift*.082+lean)*w/baseWidth,sy=1+lift*.255-lean*.56
+   thumb.style.transform='translate3d('+(x-baseWidth/2)+'px,0,0) scale('+sx+','+sy+')'
    const index=hand?.drag?nearest(x):nearest(goal)
    if(index!==near){
      links[near]?.removeAttribute('data-near')
@@ -1717,8 +1700,9 @@ function fluidNavigation(nav,media){
    for(let i=0;i<links.length;i++){
      const b=boxes[i],proximity=Math.max(0,1-Math.abs(x-b.x)/(b.width*.82))
      const influence=proximity*proximity*(3-2*proximity)
-     const zoom=lift*(lens ? .106*influence:.092*proximity)
-     const offset=lens?clamp((b.x-x)*zoom,-2.5,2.5):0
+     const zoom=lift*.106*influence
+     const offset=clamp((b.x-x)*zoom,-2.5,2.5)
+     if(zoom<=.0005&&!links[i].style.transform)continue
      links[i].style.transform=zoom>.0005?'translateX('+offset+'px) scale('+(1+zoom)+')':''
    }
  }
@@ -1727,23 +1711,22 @@ function fluidNavigation(nav,media){
    let dt=last?Math.min(36,now-last):16
    last=now
    const tracking=hand?.drag
-   const lens=optical()
    const target=tracking?1:hand?.index===selected?0.8:hand?0.42:0
-   const k=tracking?(lens?2750:1600):910,d=tracking?(lens?90:66):54
+   const k=tracking?3250:1310,d=tracking?100:65
    while(dt>0){
      const t=Math.min(dt,6)/1000
      v+=(k*(goal-x)-d*v)*t;x+=v*t
      vw+=(k*(width-w)-d*vw)*t;w+=vw*t
-     vl+=(790*(target-lift)-(lens&&!hand?34:40)*vl)*t;lift+=vl*t
+     vl+=(1080*(target-lift)-(!hand?46:51)*vl)*t;lift+=vl*t
      dt-=6
    }
-   if(Math.abs(goal-x)+Math.abs(width-w)+Math.abs(lift-target)*100<.08&&Math.abs(v)+Math.abs(vw)+Math.abs(vl)*100<2){
+   if(Math.abs(goal-x)+Math.abs(width-w)+Math.abs(lift-target)*100<.3&&Math.abs(v)+Math.abs(vw)+Math.abs(vl)*100<9){
      x=goal;w=width;lift=target;v=vw=vl=last=0
    }else raf=requestAnimationFrame(animate)
    paint()
  }
  function move(p,i,snap=false){
-   goal=p;width=hand?.drag&&optical()?widthAt(p):boxes[i].width
+   goal=p;width=hand?.drag?widthAt(p):boxes[i].width
    if(media.matches||snap){
      if(raf)cancelAnimationFrame(raf)
      last=raf=v=vw=vl=lift=0;x=p;w=width
@@ -1753,9 +1736,14 @@ function fluidNavigation(nav,media){
  }
  function measure(){
    const i=active()
-   if(!enabled()||i<0||!links[i].offsetWidth)return
+   if(i<0||!links[i].offsetWidth)return
    const prev=boxes
    boxes=links.map(a=>({x:a.offsetLeft+a.offsetWidth/2,width:a.offsetWidth}))
+   const top=links[i].offsetTop,height=links[i].offsetHeight
+   if(height){
+     thumb.style.top=top+'px'
+     thumb.style.height=height+'px'
+   }
    const resized=boxes.some((b,j)=>b.x!==prev[j]?.x||b.width!==prev[j]?.width)
    if(hand&&(resized||i!==selected))cancel()
    if(!hand&&(resized||selected!==i)){
@@ -1768,7 +1756,7 @@ function fluidNavigation(nav,media){
  function finish(destination){
    if(!hand)return
    const id=hand.id
-   hand=null;ray=26
+   hand=null
    nav.removeAttribute('data-held')
    if(nav.hasPointerCapture(id))nav.releasePointerCapture(id)
    if(destination>=0)move(boxes[destination].x,destination)
@@ -1782,19 +1770,15 @@ function fluidNavigation(nav,media){
    const start=boxes[0].x,end=boxes[boxes.length-1].x
    const raw=boxes[hand.index].x+dx
    const p=clamp(raw,start,end),j=nearest(p)
-   ray=50+100*(e.clientX-hand.left-p)/boxes[j].width
-   if(optical())ray=clamp(ray+.24*(p-start)/(end-start)*100-12,9,91)
    hand.to=j
    move(p+clamp((raw-p)*.12,-8,8),j)
  }
  nav.addEventListener('pointerdown',e=>{
-   if(!enabled()||!e.isPrimary||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||hand)return
+   if(!e.isPrimary||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||hand)return
    const a=e.target.closest('a'),i=links.indexOf(a)
    if(i<0||!boxes[i])return
    suppressUntil=0
-   const left=nav.getBoundingClientRect().left+nav.clientLeft
-   hand={id:e.pointerId,index:i,to:i,x:e.clientX,y:e.clientY,left,drag:false}
-   ray=50+100*(e.clientX-left-boxes[i].x)/boxes[i].width
+   hand={id:e.pointerId,index:i,to:i,x:e.clientX,y:e.clientY,drag:false}
    nav.setAttribute('data-held','')
    a.setPointerCapture(e.pointerId)
    move(boxes[i].x,i)
@@ -1806,7 +1790,7 @@ function fluidNavigation(nav,media){
    track(e)
    if(!hand)return
    const {drag,to,y}=hand
-   if(!media.matches&&!drag&&lift<.12)vl=optical()?10:7
+   if(!media.matches&&!drag&&lift<.12)vl=10
    const away=Math.abs(e.clientY-y)>nav.offsetHeight
    // Hold the tapped destination while the normal anchor navigation catches up.
    finish(away?selected:to)
@@ -1824,26 +1808,20 @@ function fluidNavigation(nav,media){
  window.addEventListener('blur',cancel)
  media.addEventListener?.('change',()=>{selected=-1;measure()})
  if(window.ResizeObserver){const ro=new ResizeObserver(measure);links.forEach(a=>ro.observe(a))}
- function enable(on){
-   cancel()
-   nav.toggleAttribute('data-fluid',on)
-   if(!on){links[near]?.removeAttribute('data-near');near=-1;cancelAnimationFrame(raf);raf=last=0;links.forEach(a=>a.style.transform='');boxes=[];selected=-1}
-   else measure()
+ function select(){
+   const i=active()
+   if(!boxes.length||!window.ResizeObserver){measure();return}
+   if(i<0||i===selected)return
+   if(hand)cancel()
+   selected=i
+   if(goal!==boxes[i].x||width!==boxes[i].width)move(boxes[i].x,i)
  }
- enable(true)
- return {measure,enable}
+ nav.setAttribute('data-fluid','')
+ measure()
+ return {measure,select}
 }
- function tab(){
-   fluid?.measure()
-   const a=nav?.querySelector('[aria-current="page"]')
-   if(!a?.offsetWidth)return
-   for(const [name,value] of Object.entries({lx:a.offsetLeft,ly:a.offsetTop,lw:a.offsetWidth,lh:a.offsetHeight}))nav.style.setProperty('--'+name,value+'px')
-   nav.setAttribute('data-slider','')
- }
- if(nav){
-   new MutationObserver(tab).observe(nav,{attributes:true,subtree:true,attributeFilter:['aria-current']})
-   tab()
- }
+ function tab(){fluid?.select()}
+ if(nav)new MutationObserver(tab).observe(nav,{attributes:true,subtree:true,attributeFilter:['aria-current']})
  const ns='http://www.w3.org/2000/svg'
  const element=(tag,attrs)=>{const node=document.createElementNS(ns,tag);for(const [a,v] of Object.entries(attrs))node.setAttribute(a,v);return node}
  const svg=element('svg',{width:0,height:0,'aria-hidden':'true',style:'position:absolute;pointer-events:none;left:0;top:0'})
@@ -1872,6 +1850,7 @@ function fluidNavigation(nav,media){
  function gloss(el){
    if(!el||seen.has(el))return
    seen.add(el);el.classList.add('lensEdge')
+   if(el===nav)return
    const doc=el.ownerDocument,reflect=doc.createElement('span');reflect.className='specular';reflect.setAttribute('aria-hidden','true');el.append(reflect)
    let raf=0,x=0,y=0
    function shine(e){
@@ -1891,7 +1870,7 @@ function fluidNavigation(nav,media){
  }
  const list=[...document.querySelectorAll('.hub-header .brand-art,.hub-header .hub-nav,.hub-header .header-tools')]
  for(const el of list)gloss(el)
- function refresh(){tab();list.forEach((el,i)=>{try{refract(el,i)}catch(e){el.removeAttribute('data-lens')}})}
+ function refresh(){fluid?.measure();list.forEach((el,i)=>{if(el===nav)return;try{refract(el,i)}catch(e){el.removeAttribute('data-lens')}})}
  if(window.ResizeObserver){const observer=new ResizeObserver(refresh);for(const el of list)observer.observe(el)}
  window.addEventListener('resize',refresh,{passive:true})
  const week=()=>gloss(frame?.contentDocument?.querySelector('.week-nav'))
